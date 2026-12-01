@@ -1,26 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { RefreshCw, UtensilsCrossed, LogOut, ClipboardList } from 'lucide-react'
+import { RefreshCw, UtensilsCrossed, LogOut, ClipboardList, Utensils } from 'lucide-react'
+import { MenuManagement } from './MenuManagement'
 import './App.css'
 
-type OrderItem = {
-  itemName: string
-  unitPrice: number
-  quantity: number
-  lineTotal: number
-}
-
+type OrderItem = { itemName: string; unitPrice: number; quantity: number; lineTotal: number }
 type Order = {
-  id: string
-  orderNumber: string
-  tableNumber: string
-  customerName: string
-  customerPhone: string
-  status: string
-  totalAmount: number
-  createdAt: string
-  items: OrderItem[]
+  id: string; orderNumber: string; tableNumber: string; customerName: string
+  customerPhone: string; status: string; totalAmount: number; createdAt: string; items: OrderItem[]
 }
-
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
 function App() {
@@ -31,26 +18,20 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [updatingOrderId, setUpdatingOrderId] = useState('')
   const [error, setError] = useState('')
+  const [activeSection, setActiveSection] = useState<'orders' | 'menu'>('orders')
 
   const loadOrders = async (authorization: string) => {
-    setLoading(true)
-    setError('')
+    setLoading(true); setError('')
     try {
-      const response = await fetch(`${API_BASE}/api/manager/orders`, {
-        headers: { Authorization: authorization },
-      })
-      if (response.status === 401 || response.status === 403) {
-        throw new Error('Sign-in failed. Check your manager username and password.')
-      }
+      const response = await fetch(`${API_BASE}/api/manager/orders`, { headers: { Authorization: authorization } })
+      if (response.status === 401 || response.status === 403) throw new Error('Sign-in failed. Check your manager username and password.')
       if (!response.ok) throw new Error('Could not load orders. Please try again.')
       setOrders(await response.json() as Order[])
       setAuthHeader(authorization)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to connect to the backend.')
       setAuthHeader('')
-    } finally {
-      setLoading(false)
-    }
+    } finally { setLoading(false) }
   }
 
   const signIn = async (event: FormEvent<HTMLFormElement>) => {
@@ -59,44 +40,26 @@ function App() {
   }
 
   const updateOrderStatus = async (order: Order, nextStatus: string) => {
-    setUpdatingOrderId(order.id)
-    setError('')
+    setUpdatingOrderId(order.id); setError('')
     try {
       const response = await fetch(`${API_BASE}/api/manager/orders/${order.id}/status`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: authHeader,
-          'Content-Type': 'application/json',
-        },
+        method: 'PATCH', headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: nextStatus }),
       })
       const responseText = await response.text()
       let result: { status?: string; detail?: string; message?: string } = {}
       if (responseText.trim()) {
-        try {
-          result = JSON.parse(responseText)
-        } catch {
-          throw new Error(`The server returned an invalid response (HTTP ${response.status}).`)
-        }
+        try { result = JSON.parse(responseText) }
+        catch { throw new Error(`The server returned an invalid response (HTTP ${response.status}).`) }
       }
-      if (!response.ok) {
-        throw new Error(result.detail || result.message || 'Could not update this order. Please refresh and try again.')
-      }
-      setOrders(current => current.map(item =>
-        item.id === order.id ? { ...item, status: result.status || nextStatus } : item,
-      ))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update the order.')
-    } finally {
-      setUpdatingOrderId('')
-    }
+      if (!response.ok) throw new Error(result.detail || result.message || 'Could not update this order. Please refresh and try again.')
+      setOrders(current => current.map(item => item.id === order.id ? { ...item, status: result.status || nextStatus } : item))
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update the order.') }
+    finally { setUpdatingOrderId('') }
   }
 
   const signOut = () => {
-    setAuthHeader('')
-    setPassword('')
-    setOrders([])
-    setError('')
+    setAuthHeader(''); setPassword(''); setOrders([]); setError(''); setActiveSection('orders')
   }
 
   if (!authHeader) {
@@ -104,9 +67,8 @@ function App() {
       <main className="manager-login-shell">
         <form className="manager-login" onSubmit={signIn}>
           <div className="manager-brand"><span><UtensilsCrossed size={20} /></span> olive & ember <small>MANAGER</small></div>
-          <p className="manager-eyebrow">RESTAURANT OPERATIONS</p>
-          <h1>Welcome back.</h1>
-          <p className="login-copy">Sign in to view incoming customer orders.</p>
+          <p className="manager-eyebrow">RESTAURANT OPERATIONS</p><h1>Welcome back.</h1>
+          <p className="login-copy">Sign in to manage your menu and customer orders.</p>
           <label>Username<input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} required /></label>
           <label>Password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required /></label>
           {error && <p className="manager-error" role="alert">{error}</p>}
@@ -122,58 +84,49 @@ function App() {
       <header className="manager-topbar">
         <div className="manager-brand"><span><UtensilsCrossed size={20} /></span> olive & ember <small>MANAGER</small></div>
         <div className="manager-actions">
-          <button className="manager-secondary" onClick={() => loadOrders(authHeader)} disabled={loading || !!updatingOrderId}><RefreshCw size={15} /> Refresh</button>
+          <button className="manager-secondary" onClick={() => activeSection === 'orders' ? loadOrders(authHeader) : setActiveSection('menu')} disabled={loading}><RefreshCw size={15} /> Refresh</button>
           <button className="manager-logout" onClick={signOut}><LogOut size={16} /> Sign out</button>
         </div>
       </header>
-      <section className="orders-heading">
-        <div><p className="manager-eyebrow">RESTAURANT OPERATIONS</p><h1>Orders<span>.</span></h1><p>Review new orders and move accepted orders through the kitchen.</p></div>
-        <div className="orders-count"><ClipboardList size={18} /><strong>{orders.length}</strong><span>recent orders</span></div>
-      </section>
-      {error && <p className="manager-error" role="alert">{error}</p>}
-      {loading && <p className="manager-loading">Loading orders…</p>}
-      {!loading && orders.length === 0 && <section className="manager-empty"><ClipboardList size={30} /><h2>No orders yet</h2><p>New customer orders will appear here after checkout.</p></section>}
-      <section className="orders-list">
-        {orders.map(order => (
-          <article className="order-card" key={order.id}>
-            <div className="order-card-head">
-              <div><span className="order-number">{order.orderNumber}</span><span className="order-time">{new Date(order.createdAt).toLocaleString()}</span></div>
-              <span className={`order-status ${order.status.toLowerCase().replaceAll('_', '-')}`}>{order.status.replaceAll('_', ' ')}</span>
-            </div>
-            <div className="order-customer-grid">
-              <div><small>TABLE</small><strong>{order.tableNumber || '—'}</strong></div>
-              <div><small>CUSTOMER</small><strong>{order.customerName || '—'}</strong></div>
-              <div><small>PHONE</small><strong>{order.customerPhone || '—'}</strong></div>
-            </div>
-            <div className="order-items">
-              {order.items.map((item, index) => <div className="order-item" key={`${order.id}-${index}`}><span>{item.quantity} × {item.itemName}</span><strong>₹{Number(item.lineTotal).toFixed(2)}</strong></div>)}
-            </div>
-            <div className="order-total"><span>Order total</span><strong>₹{Number(order.totalAmount).toFixed(2)}</strong></div>
-            {order.status === 'PENDING_ACCEPTANCE' && (
-              <div className="order-actions">
-                <button className="order-action order-action-danger" onClick={() => updateOrderStatus(order, 'REJECTED')} disabled={!!updatingOrderId}>
-                  {updatingOrderId === order.id ? 'Updating…' : 'Reject order'}
-                </button>
-                <button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'ACCEPTED')} disabled={!!updatingOrderId}>
-                  {updatingOrderId === order.id ? 'Updating…' : 'Accept order'}
-                </button>
+      <nav className="manager-section-tabs" aria-label="Manager sections">
+        <button className={activeSection === 'orders' ? 'active' : ''} onClick={() => setActiveSection('orders')}><ClipboardList size={15}/> Orders</button>
+        <button className={activeSection === 'menu' ? 'active' : ''} onClick={() => setActiveSection('menu')}><Utensils size={15}/> Menu management</button>
+      </nav>
+      {activeSection === 'menu' ? <MenuManagement authHeader={authHeader}/> : <>
+        <section className="orders-heading">
+          <div><p className="manager-eyebrow">RESTAURANT OPERATIONS</p><h1>Orders<span>.</span></h1><p>Review new orders and move accepted orders through the kitchen.</p></div>
+          <div className="orders-count"><ClipboardList size={18}/><strong>{orders.length}</strong><span>recent orders</span></div>
+        </section>
+        {error && <p className="manager-error" role="alert">{error}</p>}
+        {loading && <p className="manager-loading">Loading orders…</p>}
+        {!loading && orders.length === 0 && <section className="manager-empty"><ClipboardList size={30}/><h2>No orders yet</h2><p>New customer orders will appear here after checkout.</p></section>}
+        <section className="orders-list">
+          {orders.map(order => (
+            <article className="order-card" key={order.id}>
+              <div className="order-card-head">
+                <div><span className="order-number">{order.orderNumber}</span><span className="order-time">{new Date(order.createdAt).toLocaleString()}</span></div>
+                <span className={`order-status ${order.status.toLowerCase().replaceAll('_', '-')}`}>{order.status.replaceAll('_', ' ')}</span>
               </div>
-            )}
-            {order.status === 'ACCEPTED' && (
-              <div className="order-actions"><button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'PREPARING')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Start preparing'}</button></div>
-            )}
-            {order.status === 'PREPARING' && (
-              <div className="order-actions"><button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'READY')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Mark as ready'}</button></div>
-            )}
-            {order.status === 'READY' && (
-              <div className="order-actions"><button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'COMPLETED')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Complete order'}</button></div>
-            )}
-          </article>
-        ))}
-      </section>
-      <p className="manager-footnote">Rejected and completed orders are retained in the order history. Status changes are validated by the backend.</p>
+              <div className="order-customer-grid">
+                <div><small>TABLE</small><strong>{order.tableNumber || '—'}</strong></div>
+                <div><small>CUSTOMER</small><strong>{order.customerName || '—'}</strong></div>
+                <div><small>PHONE</small><strong>{order.customerPhone || '—'}</strong></div>
+              </div>
+              <div className="order-items">{order.items.map((item, index) => <div className="order-item" key={`${order.id}-${index}`}><span>{item.quantity} × {item.itemName}</span><strong>₹{Number(item.lineTotal).toFixed(2)}</strong></div>)}</div>
+              <div className="order-total"><span>Order total</span><strong>₹{Number(order.totalAmount).toFixed(2)}</strong></div>
+              {order.status === 'PENDING_ACCEPTANCE' && <div className="order-actions">
+                <button className="order-action order-action-danger" onClick={() => updateOrderStatus(order, 'REJECTED')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Reject order'}</button>
+                <button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'ACCEPTED')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Accept order'}</button>
+              </div>}
+              {order.status === 'ACCEPTED' && <div className="order-actions"><button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'PREPARING')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Start preparing'}</button></div>}
+              {order.status === 'PREPARING' && <div className="order-actions"><button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'READY')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Mark as ready'}</button></div>}
+              {order.status === 'READY' && <div className="order-actions"><button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'COMPLETED')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Complete order'}</button></div>}
+            </article>
+          ))}
+        </section>
+        <p className="manager-footnote">Rejected and completed orders are retained in the order history. Status changes are validated by the backend.</p>
+      </>}
     </main>
   )
 }
-
 export default App
