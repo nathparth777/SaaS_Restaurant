@@ -78,6 +78,7 @@ export function MenuManagement({ authHeader }: Props) {
       const saved = await request(editingItem ? `/api/manager/menu/items/${editingItem}` : '/api/manager/menu/items', {
         method: editingItem ? 'PUT' : 'POST', body: JSON.stringify(payload),
       }) as MenuItem
+      if (!editingItem) setEditingItem(saved.id)
       if (selectedImage) { setUploadingImage(true); await uploadImage(saved.id, selectedImage) }
       setShowItemForm(false); setEditingItem(''); setItemForm(emptyItem); setSelectedImage(null)
       setNotice(editingItem ? 'Menu item updated.' : 'Menu item added.')
@@ -195,6 +196,7 @@ export function MenuManagement({ authHeader }: Props) {
         <label>Dish name<input required maxLength={150} value={itemForm.name} onChange={event => setItemForm({ ...itemForm, name: event.target.value })}/></label>
         <label>Description<textarea maxLength={2000} rows={3} value={itemForm.description} onChange={event => setItemForm({ ...itemForm, description: event.target.value })}/></label>
         <div className="menu-form-two"><label>Price (₹)<input required type="number" min="0" step="0.01" value={itemForm.price} onChange={event => setItemForm({ ...itemForm, price: event.target.value })}/></label><label>Category<select required value={itemForm.categoryId} onChange={event => setItemForm({ ...itemForm, categoryId: event.target.value })}><option value="">Choose category</option>{activeCategories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div>
+        <label>Image URL (optional)<input type="url" value={itemForm.imageUrl} onChange={event => setItemForm({ ...itemForm, imageUrl: event.target.value })} placeholder="https://… or upload below"/></label>
         <div className="menu-image-field">
           <span className="menu-field-label">Dish image</span>
           {previewUrl ? <div className="menu-image-preview"><img src={selectedImage ? previewUrl : `${API_BASE}${previewUrl}`} alt="Dish preview"/><button type="button" className="menu-icon-button" onClick={() => { setSelectedImage(null); setItemForm(current => ({ ...current, imageUrl: '' })) }} aria-label="Remove image"><X size={15}/></button></div> : <div className="menu-image-empty"><ImagePlus size={23}/><span>No image selected</span></div>}
