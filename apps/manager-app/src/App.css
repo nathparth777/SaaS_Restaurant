@@ -41,5 +41,15 @@ button { cursor: pointer; }
 .order-total { padding-top: 13px; border-top: 1px solid #efede6; color: #252b22; font-weight: 700; }.order-total strong { font-size: 15px; }
 .manager-empty { display: grid; justify-items: center; padding: 60px 20px; border: 1px dashed #dedbd0; border-radius: 9px; color: #8b8b81; background: #fffefa; text-align: center; }.manager-empty h2 { margin: 12px 0 3px; color: #252b22; font: 500 22px 'Playfair Display', Georgia, serif; }.manager-empty p { font-size: 11px; }
 .manager-error { padding: 11px 13px; border-radius: 5px; color: #a13d32; background: #fcece9; font-size: 11px; }.manager-loading { color: #85857c; font-size: 12px; }
+.order-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 17px; padding-top: 15px; border-top: 1px solid #efede6; }
+.order-action { min-height: 36px; padding: 9px 14px; border: 1px solid transparent; border-radius: 6px; font-size: 11px; font-weight: 750; transition: opacity .15s ease, transform .15s ease; }
+.order-action:disabled { opacity: .55; cursor: wait; }
+.order-action-primary { color: white; background: #315b43; }
+.order-action-danger { color: #a13d32; border-color: #f0d7d1; background: #fff8f6; }
+.order-status.pending-acceptance { color: #8a6a27; background: #f7f0dd; }
+.order-status.accepted, .order-status.preparing { color: #315b43; background: #e9f1e9; }
+.order-status.ready { color: #315f7b; background: #e8f1f6; }
+.order-status.completed { color: #526c54; background: #edf2e9; }
+.order-status.rejected, .order-status.cancelled { color: #a13d32; background: #fcece9; }
 .manager-footnote { margin-top: 24px; color: #99988d; font-size: 10px; line-height: 1.6; }
 @media (max-width: 620px) { .manager-shell { padding: 0 16px 40px; }.manager-login { padding: 27px 22px; }.manager-topbar { height: 68px; }.manager-brand { font-size: 17px; }.manager-brand small { font-size: 8px; }.manager-actions { gap: 4px; }.manager-secondary, .manager-logout { padding: 8px; font-size: 10px; }.orders-heading { align-items: flex-start; gap: 10px; flex-direction: column; margin-top: 30px; }.orders-count { align-self: flex-start; }.order-card { padding: 16px; }.order-card-head > div { align-items: flex-start; flex-direction: column; gap: 4px; }.order-customer-grid { grid-template-columns: 1fr 1fr; }.order-customer-grid > div:last-child { grid-column: 1 / -1; } }
