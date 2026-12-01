@@ -4,7 +4,7 @@ import './App.css'
 
 type TrackingCredentials = { orderNumber: string; accessToken: string }
 type TrackedOrder = { orderNumber: string; status: string; tableNumber: string; totalAmount: number; createdAt: string; updatedAt: string; items: { itemName: string; quantity: number }[] }
-type MenuItem = { id: number; backendId: string; name: string; description: string; price: number; category: string; tag?: string; vegetarian: boolean; emoji: string }
+type MenuItem = { id: number; backendId: string; name: string; description: string; price: number; category: string; tag?: string; vegetarian: boolean; emoji: string; imageUrl?: string | null }
 const categories = ['All', 'Starters', 'Mains', 'Pizza', 'Drinks', 'Desserts']
 const menu: MenuItem[] = [
   { id: 1, backendId: '20000000-0000-4000-8000-000000000001', name: 'Truffle Parmesan Fries', description: 'Crispy golden fries, parmesan, herbs and truffle aioli.', price: 189, category: 'Starters', tag: 'Bestseller', vegetarian: true, emoji: '🍟' },
@@ -46,13 +46,13 @@ function App() {
       .then(async ([categoryResponse, itemResponse]) => {
         if (!categoryResponse.ok || !itemResponse.ok) throw new Error('Menu API unavailable')
         const apiCategories = await categoryResponse.json() as { id: string; name: string }[]
-        const apiItems = await itemResponse.json() as { id: string; categoryId: string; name: string; description: string | null; price: number }[]
+        const apiItems = await itemResponse.json() as { id: string; categoryId: string; name: string; description: string | null; price: number; imageUrl: string | null }[]
         const categoryNames = new Map(apiCategories.map(category => [category.id, category.name]))
         const mappedItems = apiItems.map((item, index) => {
           const display = menu.find(sample => sample.backendId === item.id)
           return { id: index + 1, backendId: item.id, name: item.name, description: item.description || '',
             price: Number(item.price), category: categoryNames.get(item.categoryId) || 'Other',
-            tag: display?.tag, vegetarian: display?.vegetarian ?? false, emoji: display?.emoji || '🍽️' }
+            tag: display?.tag, vegetarian: display?.vegetarian ?? false, emoji: display?.emoji || '🍽️', imageUrl: item.imageUrl }
         })
         setMenuItems(mappedItems)
         setMenuCategories(['All', ...apiCategories.map(category => category.name)])
@@ -139,7 +139,7 @@ function App() {
         <section className="menu-section">
           <div className="section-heading"><div><span className="eyebrow">FROM OUR KITCHEN</span><h2>The menu<span>.</span></h2></div><div className="search-box"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Find something tasty" aria-label="Search menu"/>{search && <button onClick={() => setSearch('')} aria-label="Clear search"><X size={15}/></button>}</div></div>
           <nav className="category-tabs" aria-label="Menu categories">{menuCategories.map(category => <button key={category} className={activeCategory === category ? 'active' : ''} onClick={() => setActiveCategory(category)}>{category}</button>)}</nav>
-          <div className="menu-grid">{visibleItems.map(item => <article className="menu-card" key={item.id}><div className={`food-art food-${item.id}`}><span>{item.emoji}</span>{item.tag && <span className="food-tag">{item.tag}</span>}</div><div className="food-info"><div className="food-title-row"><h3>{item.name}</h3>{item.vegetarian && <span className="veg-mark" title="Vegetarian"><span/></span>}</div><p>{item.description}</p><div className="food-bottom"><strong>₹{item.price}</strong>{cart[item.id] ? <div className="quantity-control"><button onClick={() => changeQuantity(item.id,-1)} aria-label={`Remove one ${item.name}`}><Minus size={14}/></button><span>{cart[item.id]}</span><button onClick={() => changeQuantity(item.id,1)} aria-label={`Add one ${item.name}`}><Plus size={14}/></button></div> : <button className="add-button" onClick={() => changeQuantity(item.id,1)}><Plus size={15}/> Add</button>}</div></div></article>)}</div>
+          <div className="menu-grid">{visibleItems.map(item => <article className="menu-card" key={item.id}><div className={`food-art food-${item.id}`}>{item.imageUrl ? <img className="food-image" src={item.imageUrl} alt={item.name} loading="lazy"/> : <span>{item.emoji}</span>}{item.tag && <span className="food-tag">{item.tag}</span>}</div><div className="food-info"><div className="food-title-row"><h3>{item.name}</h3>{item.vegetarian && <span className="veg-mark" title="Vegetarian"><span/></span>}</div><p>{item.description}</p><div className="food-bottom"><strong>₹{item.price}</strong>{cart[item.id] ? <div className="quantity-control"><button onClick={() => changeQuantity(item.id,-1)} aria-label={`Remove one ${item.name}`}><Minus size={14}/></button><span>{cart[item.id]}</span><button onClick={() => changeQuantity(item.id,1)} aria-label={`Add one ${item.name}`}><Plus size={14}/></button></div> : <button className="add-button" onClick={() => changeQuantity(item.id,1)}><Plus size={15}/> Add</button>}</div></div></article>)}</div>
           {visibleItems.length === 0 && <div className="empty-state"><span>🔎</span><h3>No dishes found</h3><p>Try another search or choose a different category.</p></div>}
         </section>
       </main>
