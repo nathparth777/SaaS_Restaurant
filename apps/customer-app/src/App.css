@@ -74,3 +74,34 @@
 .checkout-summary { display: flex; justify-content: space-between; margin-top: 8px; padding: 17px 0; border-top: 1px solid var(--line); color: var(--ink); font-size: 13px; }
 .form-error { margin: 0; color: #b34335; font-size: 11px; line-height: 1.5; }
 @media (max-width: 580px) { .checkout-panel { padding: 23px 19px; } }
+
+.customer-header-actions { display: flex; align-items: center; gap: 12px; }
+.track-order-button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 30px; color: var(--green); background: white; font: inherit; font-size: 10px; font-weight: 800; cursor: pointer; }
+.tracking-panel { width: min(470px, 100%); min-height: 100%; box-sizing: border-box; padding: 30px; background: #fffefa; box-shadow: -10px 0 40px #00000018; overflow-y: auto; }
+.tracking-order-meta { display: flex; flex-direction: column; gap: 5px; margin: 22px 0 15px; color: #88877d; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+.tracking-order-meta strong { color: var(--ink); font-size: 16px; letter-spacing: .3px; }
+.tracking-order-meta span:last-child { margin-top: 4px; }
+.tracking-current-status { display: flex; flex-direction: column; gap: 7px; padding: 17px; border: 1px solid var(--line); border-radius: 7px; color: var(--green); background: #f3f6ef; }
+.tracking-current-status small { color: #85857c; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+.tracking-current-status strong { font: 600 19px Georgia, serif; }
+.tracking-current-status > span { color: #85857c; font-size: 10px; }
+.tracking-current-status.rejected, .tracking-current-status.cancelled { color: #a13d32; background: #fcece9; }
+.tracking-timeline { display: grid; gap: 0; margin: 22px 0; }
+.tracking-step { min-height: 48px; display: flex; align-items: flex-start; gap: 12px; color: #aaa99f; }
+.tracking-step-marker { width: 23px; height: 23px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid #dedbd0; border-radius: 50%; color: #99988d; background: white; font-size: 10px; font-weight: 800; }
+.tracking-step.done { color: var(--green); }
+.tracking-step.done .tracking-step-marker { border-color: var(--green); color: white; background: var(--green); }
+.tracking-step.current strong { color: var(--green); }
+.tracking-step > div { display: flex; flex-direction: column; gap: 3px; padding-top: 3px; }
+.tracking-step strong { font-size: 10px; letter-spacing: .4px; }
+.tracking-step small { color: var(--orange); font-size: 9px; font-weight: 750; }
+.tracking-rejected { padding: 12px; border-radius: 5px; color: #a13d32; background: #fcece9; font-size: 11px; line-height: 1.5; }
+.tracking-items { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--ink); font-size: 11px; }
+.tracking-items > strong { margin-bottom: 2px; font: 16px Georgia, serif; }
+.tracking-items > div { display: flex; justify-content: space-between; color: #77776e; }
+.tracking-total { margin-top: 5px; padding-top: 12px; border-top: 1px solid var(--line); }
+.tracking-total strong { color: var(--ink); font-size: 14px; }
+.tracking-footnote { margin: 15px 0; color: #929187; font-size: 10px; line-height: 1.6; }
+.tracking-refresh { margin-top: 6px; }
+.tracking-message { padding: 25px 0; color: #77776e; font-size: 12px; }
+@media (max-width: 580px) { .tracking-panel { padding: 23px 19px; }.customer-header-actions { gap: 7px; }.track-order-button { padding: 8px 9px; font-size: 9px; }.table-pill { padding: 7px 9px; font-size: 8px; } }
