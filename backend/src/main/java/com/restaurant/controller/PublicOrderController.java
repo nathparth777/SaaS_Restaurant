@@ -68,7 +68,7 @@ public class PublicOrderController {
                 INSERT INTO customer_orders
                     (id, order_number, table_id, table_number, customer_name,
                      customer_phone, order_status, total_amount, access_token)
-                VALUES (?, ?, NULL, ?, ?, ?, 'AWAITING_PAYMENT', ?, ?)
+                VALUES (?, ?, NULL, ?, ?, ?, 'PENDING_ACCEPTANCE', ?, ?)
                 """,
                 orderId, orderNumber, request.tableNumber().trim(),
                 request.customerName().trim(), request.phoneNumber(), total, accessToken);
@@ -86,7 +86,7 @@ public class PublicOrderController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 new CreateOrderResponse(orderId, orderNumber, accessToken,
-                        "AWAITING_PAYMENT", total));
+                        "PENDING_ACCEPTANCE", total));
     }
 
     public record CreateOrderRequest(
