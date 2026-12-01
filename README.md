@@ -46,10 +46,10 @@ cd backend
 All endpoints below require manager authentication:
 
 - `GET /api/manager/menu/categories` and `POST /api/manager/menu/categories`
-- `PUT /api/manager/menu/categories/{categoryId}`
+- `PUT /api/manager/menu/categories/{categoryId}` and `DELETE /api/manager/menu/categories/{categoryId}` (empty categories only)
 - `PATCH /api/manager/menu/categories/{categoryId}/active`
 - `GET /api/manager/menu/items` and `POST /api/manager/menu/items`
-- `PUT /api/manager/menu/items/{itemId}`
+- `PUT /api/manager/menu/items/{itemId}` and `DELETE /api/manager/menu/items/{itemId}`
 - `PATCH /api/manager/menu/items/{itemId}/availability`
 
 Menu categories and items use the existing schema; no database migration is required for this phase.
