@@ -126,6 +126,29 @@ public class ManagerMenuController {
         return itemById(itemId);
     }
 
+    @DeleteMapping("/categories/{categoryId}")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCategory(@PathVariable UUID categoryId) {
+        Integer itemCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM menu_items WHERE category_id = ?", Integer.class, categoryId);
+        if (itemCount == null || itemCount == 0) {
+            int deleted = jdbcTemplate.update("DELETE FROM menu_categories WHERE id = ?", categoryId);
+            if (deleted == 0) throw notFound("Menu category not found.");
+            return;
+        }
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Move or delete the dishes in this category before deleting it.");
+    }
+
+    @DeleteMapping("/items/{itemId}")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteItem(@PathVariable UUID itemId) {
+        int deleted = jdbcTemplate.update("DELETE FROM menu_items WHERE id = ?", itemId);
+        if (deleted == 0) throw notFound("Menu item not found.");
+    }
+
     private void requireActiveCategory(UUID categoryId) {
         Boolean active = jdbcTemplate.query(
                 "SELECT is_active FROM menu_categories WHERE id = ?",
