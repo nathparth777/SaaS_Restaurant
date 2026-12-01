@@ -1,17 +1,28 @@
 package com.restaurant.controller;
 
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/manager/orders")
 @CrossOrigin(origins = "http://localhost:5174")
 public class ManagerOrderController {
+
+    private static final Map<String, List<String>> ALLOWED_TRANSITIONS = Map.of(
+            "PENDING_ACCEPTANCE", List.of("ACCEPTED", "REJECTED"),
+            "ACCEPTED", List.of("PREPARING"),
+            "PREPARING", List.of("READY"),
+            "READY", List.of("COMPLETED")
+    );
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -46,6 +57,44 @@ public class ManagerOrderController {
                 .toList();
     }
 
+    @PatchMapping("/{orderId}/status")
+    public UpdateOrderStatusResponse updateOrderStatus(
+            @PathVariable UUID orderId,
+            @RequestBody UpdateOrderStatusRequest request) {
+        if (request == null || request.status() == null || request.status().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A target order status is required.");
+        }
+
+        String currentStatus;
+        try {
+            currentStatus = jdbcTemplate.queryForObject(
+                    "SELECT order_status FROM customer_orders WHERE id = ?",
+                    String.class, orderId);
+        } catch (EmptyResultDataAccessException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found.");
+        }
+
+        String nextStatus = request.status().trim().toUpperCase();
+        List<String> allowedNextStatuses = ALLOWED_TRANSITIONS.getOrDefault(currentStatus, List.of());
+        if (!allowedNextStatuses.contains(nextStatus)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Order cannot move from " + currentStatus + " to " + nextStatus + ".");
+        }
+
+        int updated = jdbcTemplate.update("""
+                UPDATE customer_orders
+                SET order_status = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND order_status = ?
+                """, nextStatus, orderId, currentStatus);
+
+        if (updated != 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The order was updated by another user. Refresh and try again.");
+        }
+
+        return new UpdateOrderStatusResponse(orderId, nextStatus);
+    }
+
     private List<OrderItemSummary> itemsFor(UUID orderId) {
         return jdbcTemplate.query("""
                 SELECT item_name, unit_price, quantity, line_total
@@ -58,6 +107,10 @@ public class ManagerOrderController {
                 rs.getInt("quantity"),
                 rs.getBigDecimal("line_total")), orderId);
     }
+
+    public record UpdateOrderStatusRequest(String status) {}
+
+    public record UpdateOrderStatusResponse(UUID orderId, String status) {}
 
     public record OrderSummary(
             UUID id, String orderNumber, String tableNumber, String customerName,
