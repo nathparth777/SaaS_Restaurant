@@ -89,6 +89,54 @@ public class PublicOrderController {
                         "PENDING_ACCEPTANCE", total));
     }
 
+
+    @GetMapping("/{orderNumber}")
+    public PublicOrderTrackingResponse trackOrder(
+            @PathVariable String orderNumber,
+            @RequestParam UUID accessToken) {
+        PublicOrderTrackingResponse order;
+        try {
+            order = jdbcTemplate.queryForObject("""
+                    SELECT order_number, order_status, table_number, total_amount, created_at, updated_at
+                    FROM customer_orders
+                    WHERE order_number = ? AND access_token = ?
+                    """, (rs, row) -> new PublicOrderTrackingResponse(
+                    rs.getString("order_number"),
+                    rs.getString("order_status"),
+                    rs.getString("table_number"),
+                    rs.getBigDecimal("total_amount"),
+                    rs.getObject("created_at", java.time.OffsetDateTime.class),
+                    rs.getObject("updated_at", java.time.OffsetDateTime.class),
+                    List.of()), orderNumber, accessToken);
+        } catch (EmptyResultDataAccessException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "We couldn't find an order matching those tracking details.");
+        }
+
+        List<TrackingOrderItem> items = jdbcTemplate.query("""
+                SELECT item_name, quantity
+                FROM order_items
+                WHERE order_id = (
+                    SELECT id FROM customer_orders WHERE order_number = ? AND access_token = ?
+                )
+                ORDER BY item_name
+                """, (rs, row) -> new TrackingOrderItem(
+                rs.getString("item_name"), rs.getInt("quantity")), orderNumber, accessToken);
+
+        return new PublicOrderTrackingResponse(
+                order.orderNumber(), order.status(), order.tableNumber(),
+                order.totalAmount(), order.createdAt(), order.updatedAt(), items);
+    }
+
+    public record TrackingOrderItem(String itemName, int quantity) {}
+
+    public record PublicOrderTrackingResponse(
+            String orderNumber, String status, String tableNumber,
+            BigDecimal totalAmount,
+            java.time.OffsetDateTime createdAt,
+            java.time.OffsetDateTime updatedAt,
+            List<TrackingOrderItem> items) {}
+
     public record CreateOrderRequest(
             @NotBlank @Size(max = 30) String tableNumber,
             @NotBlank @Size(max = 100) String customerName,
