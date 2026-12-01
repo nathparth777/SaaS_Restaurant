@@ -2,6 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Clock3, Leaf, Minus, Plus, Search, ShoppingBag, Sparkles, UtensilsCrossed, X } from 'lucide-react'
 import './App.css'
 
+type TrackingCredentials = { orderNumber: string; accessToken: string }
+type TrackedOrder = {
+  orderNumber: string
+  status: string
+  tableNumber: string
+  totalAmount: number
+  createdAt: string
+  updatedAt: string
+  items: { itemName: string; quantity: number }[]
+}
+
 type MenuItem = {
   id: number
   backendId: string
@@ -41,6 +52,15 @@ function App() {
   const [phoneNumber, setPhoneNumber] = useState('')
   const [formError, setFormError] = useState('')
   const [checkoutSubmitting, setCheckoutSubmitting] = useState(false)
+  const [trackingCredentials, setTrackingCredentials] = useState<TrackingCredentials | null>(() => {
+    const saved = localStorage.getItem('restaurant-order-tracking')
+    if (!saved) return null
+    try { return JSON.parse(saved) as TrackingCredentials } catch { return null }
+  })
+  const [trackedOrder, setTrackedOrder] = useState<TrackedOrder | null>(null)
+  const [trackingOpen, setTrackingOpen] = useState(false)
+  const [trackingLoading, setTrackingLoading] = useState(false)
+  const [trackingError, setTrackingError] = useState('')
 
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
@@ -76,6 +96,38 @@ function App() {
       // Keep the bundled sample menu visible when the API is offline during local UI work.
     })
   }, [])
+
+
+  const fetchTrackedOrder = async (credentials: TrackingCredentials, showLoading = false) => {
+    if (showLoading) setTrackingLoading(true)
+    try {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+      const response = await fetch(
+        `${apiBase}/api/public/orders/${encodeURIComponent(credentials.orderNumber)}?accessToken=${encodeURIComponent(credentials.accessToken)}`,
+      )
+      const responseText = await response.text()
+      let data: TrackedOrder & { detail?: string; message?: string } | null = null
+      if (responseText.trim()) {
+        try { data = JSON.parse(responseText) } catch { throw new Error('The tracking service returned an invalid response.') }
+      }
+      if (!response.ok || !data) throw new Error(data?.detail || data?.message || 'Unable to retrieve this order.')
+      setTrackedOrder(data)
+      setTrackingError('')
+    } catch (error) {
+      setTrackingError(error instanceof Error ? error.message : 'Unable to retrieve order status.')
+    } finally {
+      if (showLoading) setTrackingLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!trackingCredentials) return
+    void fetchTrackedOrder(trackingCredentials, true)
+    const interval = window.setInterval(() => {
+      void fetchTrackedOrder(trackingCredentials)
+    }, 15000)
+    return () => window.clearInterval(interval)
+  }, [trackingCredentials])
 
   const visibleItems = useMemo(() => menuItems.filter((item) => {
     const matchesCategory = activeCategory === 'All' || item.category === activeCategory
@@ -116,7 +168,7 @@ function App() {
         }),
       })
       const orderText = await orderResponse.text()
-      let order: { orderNumber?: string; detail?: string; message?: string } = {}
+      let order: { orderNumber?: string; accessToken?: string; detail?: string; message?: string } = {}
       if (orderText.trim()) {
         try {
           order = JSON.parse(orderText)
@@ -128,7 +180,13 @@ function App() {
         throw new Error(order.detail || order.message || `We could not submit your order (HTTP ${orderResponse.status}). Please try again.`)
       }
 
-      window.alert(`Order placed successfully! Your order number is ${order.orderNumber || 'being confirmed'}.`)
+      if (order.orderNumber && order.accessToken) {
+        const credentials = { orderNumber: order.orderNumber, accessToken: order.accessToken }
+        localStorage.setItem('restaurant-order-tracking', JSON.stringify(credentials))
+        setTrackingCredentials(credentials)
+        setTrackingOpen(true)
+      }
+      window.alert(`Order placed successfully! Your order number is ${order.orderNumber || 'being confirmed'}. Keep your order number and tracking details safe.`)
       setCheckoutOpen(false)
       setCart({})
       setCartOpen(false)
@@ -142,7 +200,10 @@ function App() {
     <div className="storefront">
       <header className="topbar">
         <a className="brand" href="#" aria-label="Olive and Ember home"><span className="brand-mark"><UtensilsCrossed size={19} /></span><span>olive <i>&</i> ember</span></a>
-        <div className="table-pill"><span className="live-dot" /> SCAN & ORDER</div>
+        <div className="customer-header-actions">
+          {trackingCredentials && <button className="track-order-button" onClick={() => { setTrackingOpen(true); void fetchTrackedOrder(trackingCredentials, true) }}>Track order <ArrowRight size={14} /></button>}
+          <div className="table-pill"><span className="live-dot" /> SCAN & ORDER</div>
+        </div>
       </header>
 
       <main>
@@ -171,6 +232,44 @@ function App() {
       {cartOpen && <div className="drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="cart-drawer" onClick={(event) => event.stopPropagation()}><div className="drawer-head"><div><span className="eyebrow">YOUR SELECTION</span><h2>Your order<span>.</span></h2></div><button className="close-button" onClick={() => setCartOpen(false)} aria-label="Close cart"><X /></button></div>{cartItems.length ? <><div className="cart-lines">{cartItems.map((item) => <div className="cart-line" key={item.id}><span className="cart-emoji">{item.emoji}</span><div className="cart-line-info"><strong>{item.name}</strong><small>₹{item.price} each</small><div className="quantity-control"><button onClick={() => changeQuantity(item.id, -1)} aria-label={`Remove one ${item.name}`}><Minus size={13} /></button><span>{cart[item.id]}</span><button onClick={() => changeQuantity(item.id, 1)} aria-label={`Add one ${item.name}`}><Plus size={13} /></button></div></div><strong>₹{item.price * cart[item.id]}</strong></div>)}</div><div className="drawer-total"><div><span>Subtotal</span><strong>₹{subtotal}</strong></div><small>Taxes, if applicable, are calculated at checkout.</small><button className="checkout-button" onClick={() => { setCartOpen(false); setCheckoutOpen(true) }}>Continue to checkout <ArrowRight size={17} /></button></div></> : <div className="empty-state"><span>🛍️</span><h3>Your bag is empty</h3><p>Add a dish to get started.</p></div>}</aside></div>}
 
       {checkoutOpen && <div className="drawer-backdrop" onClick={() => setCheckoutOpen(false)}><section className="checkout-panel" onClick={(event) => event.stopPropagation()} aria-labelledby="checkout-title"><div className="drawer-head"><div><span className="eyebrow">ALMOST THERE</span><h2 id="checkout-title">Your details<span>.</span></h2></div><button className="close-button" onClick={() => setCheckoutOpen(false)} aria-label="Close checkout"><X /></button></div><p className="checkout-intro">Please tell us where to bring your order. These details are collected only when you check out.</p><form className="checkout-form" onSubmit={(event) => { event.preventDefault(); continueToPayment() }}><label>Table number<input required value={tableNumber} onChange={(event) => setTableNumber(event.target.value)} placeholder="e.g. 8" /></label><label>Customer name<input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Your name" /></label><label>Phone number<input required inputMode="numeric" autoComplete="tel" maxLength={10} pattern="[0-9]{10}" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" /></label>{formError && <p className="form-error" role="alert">{formError}</p>}<div className="checkout-summary"><span>{itemCount} item(s)</span><strong>₹{subtotal}</strong></div><button className="checkout-button" type="submit" disabled={checkoutSubmitting}>{checkoutSubmitting ? "Submitting order..." : "Place order"} <ArrowRight size={17} /></button></form></section></div>}
+
+      {trackingOpen && <div className="drawer-backdrop" onClick={() => setTrackingOpen(false)}>
+        <section className="tracking-panel" onClick={(event) => event.stopPropagation()} aria-labelledby="tracking-title">
+          <div className="drawer-head">
+            <div><span className="eyebrow">YOUR ORDER, LIVE</span><h2 id="tracking-title">Order status<span>.</span></h2></div>
+            <button className="close-button" onClick={() => setTrackingOpen(false)} aria-label="Close tracking"><X /></button>
+          </div>
+          {trackingLoading && !trackedOrder && <p className="tracking-message">Retrieving your order…</p>}
+          {trackingError && <p className="form-error" role="alert">{trackingError}</p>}
+          {trackedOrder && <>
+            <div className="tracking-order-meta"><span>ORDER NUMBER</span><strong>{trackedOrder.orderNumber}</strong><span>TABLE {trackedOrder.tableNumber}</span></div>
+            <div className={`tracking-current-status ${trackedOrder.status.toLowerCase().replaceAll('_', '-')}`}>
+              <small>CURRENT STATUS</small><strong>{trackedOrder.status.replaceAll('_', ' ')}</strong>
+              <span>Last updated {new Date(trackedOrder.updatedAt).toLocaleString()}</span>
+            </div>
+            <div className="tracking-timeline">
+              {['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY', 'COMPLETED'].map((status, index) => {
+                const stages = ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY', 'COMPLETED']
+                const currentIndex = stages.indexOf(trackedOrder.status)
+                const isRejected = trackedOrder.status === 'REJECTED'
+                const isDone = !isRejected && currentIndex >= index
+                return <div className={`tracking-step ${isDone ? 'done' : ''} ${trackedOrder.status === status ? 'current' : ''}`} key={status}>
+                  <span className="tracking-step-marker">{isDone ? '✓' : index + 1}</span>
+                  <div><strong>{status.replaceAll('_', ' ')}</strong>{trackedOrder.status === status && <small>Current stage</small>}</div>
+                </div>
+              })}
+              {trackedOrder.status === 'REJECTED' && <div className="tracking-rejected">This order was rejected by the restaurant. Please contact the staff for assistance.</div>}
+            </div>
+            <div className="tracking-items">
+              <strong>Items ordered</strong>
+              {trackedOrder.items.map((item, index) => <div key={index}><span>{item.quantity} × {item.itemName}</span></div>)}
+              <div className="tracking-total"><span>Order total</span><strong>₹{Number(trackedOrder.totalAmount).toFixed(2)}</strong></div>
+            </div>
+            <p className="tracking-footnote">Status refreshes automatically every 15 seconds. Keep this browser's saved tracking details private.</p>
+            <button className="checkout-button tracking-refresh" onClick={() => trackingCredentials && fetchTrackedOrder(trackingCredentials, true)} disabled={trackingLoading}>{trackingLoading ? 'Refreshing…' : 'Refresh status'} <RefreshCw size={15} /></button>
+          </>}
+        </section>
+      </div>}
     </div>
   )
 }
