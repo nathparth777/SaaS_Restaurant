@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/public/**", "/actuator/health").permitAll()
+                        .requestMatchers("/api/public/**", "/actuator/health", "/uploads/**").permitAll()
                         .anyRequest().hasRole("MANAGER"))
                 .httpBasic(Customizer.withDefaults())
                 .build();
