@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Plus, Pencil, RefreshCw, Utensils, Tags, X } from 'lucide-react'
+import { Plus, Pencil, RefreshCw, Utensils, Tags, X, Trash2 } from 'lucide-react'
 import './MenuManagement.css'
 
 type Category = { id: string; name: string; description: string | null; displayOrder: number; active: boolean; itemCount: number }
@@ -107,6 +107,26 @@ export function MenuManagement({ authHeader }: Props) {
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not update category.') }
   }
 
+  const deleteItem = async (item: MenuItem) => {
+    if (!window.confirm(`Delete ${item.name}? Existing order history will be retained.`)) return
+    setError(''); setNotice('')
+    try {
+      await request(`/api/manager/menu/items/${item.id}`, { method: 'DELETE' })
+      setNotice(`${item.name} deleted.`)
+      await loadMenu()
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not delete menu item.') }
+  }
+  const deleteCategory = async (category: Category) => {
+    if (category.itemCount > 0) return
+    if (!window.confirm(`Delete the empty category "${category.name}"?`)) return
+    setError(''); setNotice('')
+    try {
+      await request(`/api/manager/menu/categories/${category.id}`, { method: 'DELETE' })
+      setNotice(`${category.name} category deleted.`)
+      await loadMenu()
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not delete category.') }
+  }
+
   const visibleItems = items.filter(item => filter === 'all' || item.categoryId === filter)
   const activeCategories = categories.filter(category => category.active)
   return (
@@ -125,7 +145,7 @@ export function MenuManagement({ authHeader }: Props) {
           <div className="menu-card-heading"><div><Tags size={17}/><h2>Categories</h2></div><button className="menu-icon-button" onClick={() => { setEditingCategory(''); setCategoryForm(emptyCategory); setShowCategoryForm(true); setShowItemForm(false) }} aria-label="Add category"><Plus size={17}/></button></div>
           {categories.map(category => <div className="category-row" key={category.id}>
             <div><strong>{category.name}</strong><small>{category.itemCount} dish(es) · Order {category.displayOrder}</small></div>
-            <div className="category-row-actions"><button className="menu-icon-button" onClick={() => editCategory(category)} aria-label={`Edit ${category.name}`}><Pencil size={14}/></button><button className={`menu-toggle ${category.active ? 'is-on' : ''}`} onClick={() => void toggleCategory(category)}>{category.active ? 'Active' : 'Hidden'}</button></div>
+            <div className="category-row-actions"><button className="menu-icon-button" onClick={() => editCategory(category)} aria-label={`Edit ${category.name}`}><Pencil size={14}/></button>{category.itemCount === 0 && <button className="menu-icon-button menu-delete-button" onClick={() => void deleteCategory(category)} aria-label={`Delete ${category.name}`}><Trash2 size={14}/></button>}<button className={`menu-toggle ${category.active ? 'is-on' : ''}`} onClick={() => void toggleCategory(category)}>{category.active ? 'Active' : 'Hidden'}</button></div>
           </div>)}
           {!categories.length && <p className="menu-empty">No categories yet. Add one to start building your menu.</p>}
         </section>
@@ -133,7 +153,7 @@ export function MenuManagement({ authHeader }: Props) {
           <div className="menu-card-heading"><div><Utensils size={17}/><h2>Dishes</h2><span>{items.length}</span></div><select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All categories</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}{category.active ? '' : ' (hidden)'}</option>)}</select></div>
           {visibleItems.map(item => <article className={`dish-row ${!item.available ? 'dish-unavailable' : ''}`} key={item.id}>
             <div className="dish-main"><strong>{item.name}</strong><small>{item.categoryName} · ₹{Number(item.price).toFixed(2)}</small>{item.description && <p>{item.description}</p>}</div>
-            <div className="dish-actions"><button className="menu-icon-button" onClick={() => editItem(item)} aria-label={`Edit ${item.name}`}><Pencil size={14}/></button><button className={`menu-toggle ${item.available ? 'is-on' : ''}`} onClick={() => void toggleAvailability(item)}>{item.available ? 'Available' : 'Unavailable'}</button></div>
+            <div className="dish-actions"><button className="menu-icon-button" onClick={() => editItem(item)} aria-label={`Edit ${item.name}`}><Pencil size={14}/></button><button className="menu-icon-button menu-delete-button" onClick={() => void deleteItem(item)} aria-label={`Delete ${item.name}`}><Trash2 size={14}/></button><button className={`menu-toggle ${item.available ? 'is-on' : ''}`} onClick={() => void toggleAvailability(item)}>{item.available ? 'Available' : 'Unavailable'}</button></div>
           </article>)}
           {!loading && !visibleItems.length && <p className="menu-empty">No dishes in this category yet.</p>}
         </section>
