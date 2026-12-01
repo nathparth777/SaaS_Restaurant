@@ -105,3 +105,5 @@
 .tracking-refresh { margin-top: 6px; }
 .tracking-message { padding: 25px 0; color: #77776e; font-size: 12px; }
 @media (max-width: 580px) { .tracking-panel { padding: 23px 19px; }.customer-header-actions { gap: 7px; }.track-order-button { padding: 8px 9px; font-size: 9px; }.table-pill { padding: 7px 9px; font-size: 8px; } }
+
+.food-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
