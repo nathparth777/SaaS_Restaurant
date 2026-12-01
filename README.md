@@ -10,7 +10,7 @@ A single-restaurant QR-based ordering application with two React frontends and o
 
 ## Current status
 
-The customer app includes an interactive menu, cart and checkout form. Customers enter their table number, name and 10-digit phone number at checkout. Checkout submits orders directly to the Spring Boot API; the backend validates menu availability and calculates the authoritative total. Orders are created with `PENDING_ACCEPTANCE` status for the manager to review. A demo menu is inserted by Flyway for a fresh database. The manager app provides authenticated order viewing, accept/reject actions for new orders, and kitchen status updates through preparation, ready and completed.
+The customer app includes an interactive menu, cart and checkout form. Customers enter their table number, name and 10-digit phone number at checkout. Checkout submits orders directly to the Spring Boot API; the backend validates menu availability and calculates the authoritative total. Orders are created with `PENDING_ACCEPTANCE` status for the manager to review. A demo menu is inserted by Flyway for a fresh database. The manager app provides authenticated order viewing, accept/reject actions for new orders, and kitchen status updates through preparation, ready and completed. After checkout, customers receive an order number and private tracking token; the customer app saves these tracking details in the browser and refreshes the order status automatically.
 
 ## Run the customer app
 
@@ -43,5 +43,5 @@ cd backend
 
 ## Product direction
 
-The MVP starts with one restaurant, a shared backend and one PostgreSQL database. Customers scan one common restaurant QR code (the same QR for every table), browse the menu, enter their table number and contact details at checkout, and submit an order. The manager app authenticates separately and displays incoming orders. Online payment integration is out of scope for the current MVP and is not on the project roadmap. Orders are submitted directly and wait for manager acceptance. Customer-facing order tracking and manager menu management remain the next development steps.
+The MVP starts with one restaurant, a shared backend and one PostgreSQL database. Customers scan one common restaurant QR code (the same QR for every table), browse the menu, enter their table number and contact details at checkout, and submit an order. The manager app authenticates separately and displays incoming orders. Online payment integration is out of scope for the current MVP and is not on the project roadmap. Orders are submitted directly and wait for manager acceptance. Manager menu management is the next development step.
 
