@@ -84,7 +84,7 @@ function App() {
       <header className="manager-topbar">
         <div className="manager-brand"><span><UtensilsCrossed size={20} /></span> olive & ember <small>MANAGER</small></div>
         <div className="manager-actions">
-          <button className="manager-secondary" onClick={() => activeSection === 'orders' ? loadOrders(authHeader) : setActiveSection('menu')} disabled={loading}><RefreshCw size={15} /> Refresh</button>
+          {activeSection === 'orders' && <button className="manager-secondary" onClick={() => loadOrders(authHeader)} disabled={loading}><RefreshCw size={15} /> Refresh</button>}
           <button className="manager-logout" onClick={signOut}><LogOut size={16} /> Sign out</button>
         </div>
       </header>
