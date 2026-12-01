@@ -53,3 +53,7 @@ button { cursor: pointer; }
 .order-status.rejected, .order-status.cancelled { color: #a13d32; background: #fcece9; }
 .manager-footnote { margin-top: 24px; color: #99988d; font-size: 10px; line-height: 1.6; }
 @media (max-width: 620px) { .manager-shell { padding: 0 16px 40px; }.manager-login { padding: 27px 22px; }.manager-topbar { height: 68px; }.manager-brand { font-size: 17px; }.manager-brand small { font-size: 8px; }.manager-actions { gap: 4px; }.manager-secondary, .manager-logout { padding: 8px; font-size: 10px; }.orders-heading { align-items: flex-start; gap: 10px; flex-direction: column; margin-top: 30px; }.orders-count { align-self: flex-start; }.order-card { padding: 16px; }.order-card-head > div { align-items: flex-start; flex-direction: column; gap: 4px; }.order-customer-grid { grid-template-columns: 1fr 1fr; }.order-customer-grid > div:last-child { grid-column: 1 / -1; } }
+
+.manager-section-tabs { display:flex; gap:8px; padding:14px 0 0; border-bottom:1px solid #e8e6dd; }
+.manager-section-tabs button { display:inline-flex; align-items:center; gap:8px; padding:11px 14px; border:0; border-bottom:2px solid transparent; color:#85857c; background:transparent; font-size:11px; font-weight:750; }
+.manager-section-tabs button.active { border-bottom-color:#315b43; color:#315b43; }
