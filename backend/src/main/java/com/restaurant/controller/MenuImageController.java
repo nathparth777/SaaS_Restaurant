@@ -50,7 +50,10 @@ public class MenuImageController {
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported image format.");
         };
         String format = extension.substring(1);
-        Boolean exists = jdbcTemplate.query("SELECT id FROM menu_items WHERE id = ?", rs -> rs.next(), itemId);
+        Boolean exists = jdbcTemplate.query(
+                "SELECT id FROM menu_items WHERE id = ?",
+                (org.springframework.jdbc.core.ResultSetExtractor<Boolean>) rs -> rs.next(),
+                itemId);
         if (!exists) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found.");
 
         try {
