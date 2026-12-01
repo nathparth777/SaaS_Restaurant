@@ -27,7 +27,7 @@ export function MenuManagement({ authHeader }: Props) {
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const response = await fetch(`${API_BASE}${path}`, {
       ...init,
-      headers: { Authorization: authHeader, 'Content-Type': 'application/json', ...init.headers },
+      headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
     })
     const raw = await response.text()
     let data: any = null
