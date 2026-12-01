@@ -57,3 +57,7 @@ Menu categories and items use the existing schema; no database migration is requ
 ## Product direction
 
 The MVP starts with one restaurant, a shared backend and one PostgreSQL database. Customers scan one common restaurant QR code (the same QR for every table), browse the menu, enter their table number and contact details at checkout, and submit an order. The manager app authenticates separately and displays incoming orders. Online payment integration is out of scope for the current MVP and is not on the project roadmap. Orders are submitted directly and wait for manager acceptance. The next development step is operational testing and hardening.
+
+### Menu image uploads
+
+Managers can select a JPG, PNG or GIF image from their device while adding or editing a dish. The backend validates the image, limits uploads to 5 MB, stores it in the configured `APP_UPLOAD_DIR` directory (default: `uploads` relative to the backend working directory), and saves its public `/uploads/{filename}` path in the menu item. Set `APP_UPLOAD_DIR` to a persistent writable directory in deployment; local filesystem uploads are intended for a single backend instance and should be moved to object storage before horizontal scaling.
