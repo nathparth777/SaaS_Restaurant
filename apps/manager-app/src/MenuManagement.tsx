@@ -30,11 +30,14 @@ export function MenuManagement({ authHeader }: Props) {
       headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
     })
     const raw = await response.text()
-    let data: any = null
+    let data: unknown = null
     if (raw.trim()) {
       try { data = JSON.parse(raw) } catch { throw new Error(`Invalid server response (HTTP ${response.status}).`) }
     }
-    if (!response.ok) throw new Error(data?.detail || data?.message || `Request failed (HTTP ${response.status}).`)
+    if (!response.ok) {
+      const payload = data && typeof data === 'object' ? data as { detail?: string; message?: string } : {}
+      throw new Error(payload.detail || payload.message || `Request failed (HTTP ${response.status}).`)
+    }
     return data
   }, [authHeader])
 
