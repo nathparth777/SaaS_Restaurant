@@ -249,10 +249,8 @@ function App() {
             </div>
             <div className="tracking-timeline">
               {['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY', 'COMPLETED'].map((status, index) => {
-                const stages = ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY', 'COMPLETED']
-                const currentIndex = stages.indexOf(trackedOrder.status)
                 const isRejected = trackedOrder.status === 'REJECTED'
-                const isDone = !isRejected && currentIndex >= index
+                const isDone = !isRejected && ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY', 'COMPLETED'].indexOf(trackedOrder.status) >= index
                 return <div className={`tracking-step ${isDone ? 'done' : ''} ${trackedOrder.status === status ? 'current' : ''}`} key={status}>
                   <span className="tracking-step-marker">{isDone ? '✓' : index + 1}</span>
                   <div><strong>{status.replaceAll('_', ' ')}</strong>{trackedOrder.status === status && <small>Current stage</small>}</div>
