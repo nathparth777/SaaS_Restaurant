@@ -5,12 +5,12 @@ A single-restaurant QR-based ordering application with two React frontends and o
 ## Project structure
 
 - `apps/customer-app` — public menu and customer ordering experience
-- `apps/manager-app` — restaurant operations dashboard
+- `apps/manager-app` — manager dashboard for orders and menu catalogue
 - `backend` — Java 21, Spring Boot and PostgreSQL API
 
 ## Current status
 
-The customer app includes an interactive menu, cart and checkout form. Customers enter their table number, name and 10-digit phone number at checkout. Checkout submits orders directly to the Spring Boot API; the backend validates menu availability and calculates the authoritative total. Orders are created with `PENDING_ACCEPTANCE` status for the manager to review. A demo menu is inserted by Flyway for a fresh database. The manager app provides authenticated order viewing, accept/reject actions for new orders, and kitchen status updates through preparation, ready and completed. After checkout, customers receive an order number and private tracking token; the customer app saves these tracking details in the browser and refreshes the order status automatically.
+The customer app loads its live menu from the backend, supports search, category filtering, cart and checkout. Customers enter their table number, name and 10-digit phone number at checkout. The backend validates current menu/category availability and calculates the authoritative total. Orders are created with `PENDING_ACCEPTANCE` status for the manager to review. A demo menu is inserted by Flyway for a fresh database. The manager app provides authenticated order viewing, accept/reject actions, kitchen status updates, and menu management for categories and dishes. Managers can add/edit categories and dishes, update prices and descriptions, and activate/deactivate categories or individual dishes. Inactive categories and unavailable dishes are excluded from the customer menu and rejected during order submission. After checkout, customers receive an order number and private tracking token; the customer app saves these tracking details in the browser and refreshes order status automatically.
 
 ## Run the customer app
 
@@ -32,7 +32,7 @@ npm run dev -- --port 5174
 
 ## Run the backend
 
-For local manager access, the defaults are username `manager` and password `change-me-now`. Override these with `MANAGER_USERNAME` and `MANAGER_PASSWORD`; never use the defaults in a deployed environment. Flyway applies the database migrations, including customer-entered table number/phone fields and demo menu data.
+For local manager access, the defaults are username `manager` and password `change-me-now`. Override these with `MANAGER_USERNAME` and `MANAGER_PASSWORD`; never use the defaults in a deployed environment. Manager APIs require HTTP Basic authentication. Flyway applies the database migrations, including customer-entered table number/phone fields and demo menu data.
 
 Requirements: Java 21 and PostgreSQL. Configure `DB_URL` (default `jdbc:postgresql://localhost:5432/restaurant_db`), `DB_USERNAME` (default `postgres`) and `DB_PASSWORD`, then run:
 
@@ -41,7 +41,19 @@ cd backend
 ./gradlew bootRun
 ```
 
+## Manager menu API
+
+All endpoints below require manager authentication:
+
+- `GET /api/manager/menu/categories` and `POST /api/manager/menu/categories`
+- `PUT /api/manager/menu/categories/{categoryId}`
+- `PATCH /api/manager/menu/categories/{categoryId}/active`
+- `GET /api/manager/menu/items` and `POST /api/manager/menu/items`
+- `PUT /api/manager/menu/items/{itemId}`
+- `PATCH /api/manager/menu/items/{itemId}/availability`
+
+Menu categories and items use the existing schema; no database migration is required for this phase.
+
 ## Product direction
 
-The MVP starts with one restaurant, a shared backend and one PostgreSQL database. Customers scan one common restaurant QR code (the same QR for every table), browse the menu, enter their table number and contact details at checkout, and submit an order. The manager app authenticates separately and displays incoming orders. Online payment integration is out of scope for the current MVP and is not on the project roadmap. Orders are submitted directly and wait for manager acceptance. Manager menu management is the next development step.
-
+The MVP starts with one restaurant, a shared backend and one PostgreSQL database. Customers scan one common restaurant QR code (the same QR for every table), browse the menu, enter their table number and contact details at checkout, and submit an order. The manager app authenticates separately and displays incoming orders. Online payment integration is out of scope for the current MVP and is not on the project roadmap. Orders are submitted directly and wait for manager acceptance. The next development step is operational testing and hardening.
