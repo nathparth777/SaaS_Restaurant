@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Plus, Pencil, RefreshCw, Utensils, Tags, X, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Plus, Pencil, RefreshCw, Utensils, Tags, X, Trash2, ImagePlus, Upload } from 'lucide-react'
 import './MenuManagement.css'
 
 type Category = { id: string; name: string; description: string | null; displayOrder: number; active: boolean; itemCount: number }
@@ -8,12 +8,16 @@ type Props = { authHeader: string }
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 const emptyItem = { name: '', description: '', price: '', categoryId: '', imageUrl: '' }
 const emptyCategory = { name: '', description: '', displayOrder: '0' }
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif']
 
 export function MenuManagement({ authHeader }: Props) {
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<MenuItem[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [itemForm, setItemForm] = useState(emptyItem)
@@ -41,6 +45,18 @@ export function MenuManagement({ authHeader }: Props) {
     return data
   }, [authHeader])
 
+  const uploadImage = async (itemId: string, file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const response = await fetch(`${API_BASE}/api/manager/menu/items/${itemId}/image`, {
+      method: 'POST', headers: { Authorization: authHeader }, body: formData,
+    })
+    const raw = await response.text()
+    let data: { imageUrl?: string; detail?: string; message?: string } = {}
+    if (raw.trim()) { try { data = JSON.parse(raw) as typeof data } catch { throw new Error(`Image upload returned an invalid response (HTTP ${response.status}).`) } }
+    if (!response.ok || !data.imageUrl) throw new Error(data.detail || data.message || `Image upload failed (HTTP ${response.status}).`)
+  }
+
   const loadMenu = useCallback(async () => {
     setLoading(true); setError('')
     try {
@@ -59,14 +75,15 @@ export function MenuManagement({ authHeader }: Props) {
     event.preventDefault(); setSaving(true); setError(''); setNotice('')
     try {
       const payload = { ...itemForm, price: Number(itemForm.price), categoryId: itemForm.categoryId }
-      await request(editingItem ? `/api/manager/menu/items/${editingItem}` : '/api/manager/menu/items', {
+      const saved = await request(editingItem ? `/api/manager/menu/items/${editingItem}` : '/api/manager/menu/items', {
         method: editingItem ? 'PUT' : 'POST', body: JSON.stringify(payload),
-      })
-      setShowItemForm(false); setEditingItem(''); setItemForm(emptyItem)
+      }) as MenuItem
+      if (selectedImage) { setUploadingImage(true); await uploadImage(saved.id, selectedImage) }
+      setShowItemForm(false); setEditingItem(''); setItemForm(emptyItem); setSelectedImage(null)
       setNotice(editingItem ? 'Menu item updated.' : 'Menu item added.')
       await loadMenu()
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not save menu item.') }
-    finally { setSaving(false) }
+    finally { setSaving(false); setUploadingImage(false) }
   }
 
   const saveCategory = async (event: FormEvent<HTMLFormElement>) => {
@@ -86,8 +103,19 @@ export function MenuManagement({ authHeader }: Props) {
   const editItem = (item: MenuItem) => {
     setEditingItem(item.id)
     setItemForm({ name: item.name, description: item.description || '', price: String(item.price), categoryId: item.categoryId, imageUrl: item.imageUrl || '' })
+    setSelectedImage(null)
     setShowItemForm(true); setShowCategoryForm(false)
   }
+  const closeItemForm = () => { setShowItemForm(false); setSelectedImage(null) }
+  const chooseImage = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = ''
+    if (!file) return
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) { setError('Choose a JPG, PNG or GIF image.'); return }
+    if (file.size > MAX_IMAGE_BYTES) { setError('Image must be 5 MB or smaller.'); return }
+    setError(''); setSelectedImage(file)
+  }
+  const previewUrl = useMemo(() => selectedImage ? URL.createObjectURL(selectedImage) : itemForm.imageUrl, [selectedImage, itemForm.imageUrl])
+  useEffect(() => () => { if (selectedImage && previewUrl) URL.revokeObjectURL(previewUrl) }, [selectedImage, previewUrl])
   const editCategory = (category: Category) => {
     setEditingCategory(category.id)
     setCategoryForm({ name: category.name, description: category.description || '', displayOrder: String(category.displayOrder) })
@@ -138,7 +166,7 @@ export function MenuManagement({ authHeader }: Props) {
         <div><p className="manager-eyebrow">CATALOGUE CONTROL</p><h1>Menu<span>.</span></h1><p>Update dishes, prices and what customers can order.</p></div>
         <div className="menu-admin-actions">
           <button className="manager-secondary" onClick={() => void loadMenu()} disabled={loading}><RefreshCw size={15}/> Refresh</button>
-          <button className="menu-add-button" onClick={() => { setEditingItem(''); setItemForm({ ...emptyItem, categoryId: activeCategories[0]?.id || '' }); setShowItemForm(true); setShowCategoryForm(false) }} disabled={!activeCategories.length}><Plus size={16}/> Add dish</button>
+          <button className="menu-add-button" onClick={() => { setEditingItem(''); setItemForm({ ...emptyItem, categoryId: activeCategories[0]?.id || '' }); setSelectedImage(null); setShowItemForm(true); setShowCategoryForm(false) }} disabled={!activeCategories.length}><Plus size={16}/> Add dish</button>
         </div>
       </div>
       {error && <p className="manager-error" role="alert">{error}</p>}
@@ -163,12 +191,17 @@ export function MenuManagement({ authHeader }: Props) {
       </div>
       {loading && <p className="manager-loading">Loading menu…</p>}
       {showItemForm && <div className="menu-form-backdrop"><form className="menu-edit-form" onSubmit={saveItem}>
-        <div className="menu-form-heading"><div><span className="manager-eyebrow">MENU ITEM</span><h2>{editingItem ? 'Edit dish' : 'Add a dish'}</h2></div><button type="button" className="menu-icon-button" onClick={() => setShowItemForm(false)} aria-label="Close"><X size={18}/></button></div>
+        <div className="menu-form-heading"><div><span className="manager-eyebrow">MENU ITEM</span><h2>{editingItem ? 'Edit dish' : 'Add a dish'}</h2></div><button type="button" className="menu-icon-button" onClick={closeItemForm} aria-label="Close"><X size={18}/></button></div>
         <label>Dish name<input required maxLength={150} value={itemForm.name} onChange={event => setItemForm({ ...itemForm, name: event.target.value })}/></label>
         <label>Description<textarea maxLength={2000} rows={3} value={itemForm.description} onChange={event => setItemForm({ ...itemForm, description: event.target.value })}/></label>
         <div className="menu-form-two"><label>Price (₹)<input required type="number" min="0" step="0.01" value={itemForm.price} onChange={event => setItemForm({ ...itemForm, price: event.target.value })}/></label><label>Category<select required value={itemForm.categoryId} onChange={event => setItemForm({ ...itemForm, categoryId: event.target.value })}><option value="">Choose category</option>{activeCategories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div>
-        <label>Image URL (optional)<input type="url" value={itemForm.imageUrl} onChange={event => setItemForm({ ...itemForm, imageUrl: event.target.value })} placeholder="https://…"/></label>
-        <button className="menu-add-button menu-save-button" disabled={saving}>{saving ? 'Saving…' : 'Save dish'}</button>
+        <div className="menu-image-field">
+          <span className="menu-field-label">Dish image</span>
+          {previewUrl ? <div className="menu-image-preview"><img src={selectedImage ? previewUrl : `${API_BASE}${previewUrl}`} alt="Dish preview"/><button type="button" className="menu-icon-button" onClick={() => { setSelectedImage(null); setItemForm(current => ({ ...current, imageUrl: '' })) }} aria-label="Remove image"><X size={15}/></button></div> : <div className="menu-image-empty"><ImagePlus size={23}/><span>No image selected</span></div>}
+          <label className="menu-upload-button"><Upload size={15}/>{selectedImage ? 'Choose a different image' : 'Upload from this device'}<input type="file" accept="image/jpeg,image/png,image/gif" onChange={chooseImage}/></label>
+          <small>JPG, PNG or GIF · Maximum 5 MB. Image uploads when you save the dish.</small>
+        </div>
+        <button className="menu-add-button menu-save-button" disabled={saving}>{uploadingImage ? 'Uploading image…' : saving ? 'Saving…' : 'Save dish'}</button>
       </form></div>}
       {showCategoryForm && <div className="menu-form-backdrop"><form className="menu-edit-form" onSubmit={saveCategory}>
         <div className="menu-form-heading"><div><span className="manager-eyebrow">MENU CATEGORY</span><h2>{editingCategory ? 'Edit category' : 'Add a category'}</h2></div><button type="button" className="menu-icon-button" onClick={() => setShowCategoryForm(false)} aria-label="Close"><X size={18}/></button></div>
