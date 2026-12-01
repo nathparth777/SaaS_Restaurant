@@ -10,6 +10,7 @@ const emptyItem = { name: '', description: '', price: '', categoryId: '', imageU
 const emptyCategory = { name: '', description: '', displayOrder: '0' }
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif']
+const resolveImageUrl = (url: string | null) => !url ? '' : url.startsWith('http') ? url : `${API_BASE}${url}`
 
 export function MenuManagement({ authHeader }: Props) {
   const [categories, setCategories] = useState<Category[]>([])
@@ -199,7 +200,7 @@ export function MenuManagement({ authHeader }: Props) {
         <label>Image URL (optional)<input type="url" value={itemForm.imageUrl} onChange={event => setItemForm({ ...itemForm, imageUrl: event.target.value })} placeholder="https://… or upload below"/></label>
         <div className="menu-image-field">
           <span className="menu-field-label">Dish image</span>
-          {previewUrl ? <div className="menu-image-preview"><img src={selectedImage ? previewUrl : `${API_BASE}${previewUrl}`} alt="Dish preview"/><button type="button" className="menu-icon-button" onClick={() => { setSelectedImage(null); setItemForm(current => ({ ...current, imageUrl: '' })) }} aria-label="Remove image"><X size={15}/></button></div> : <div className="menu-image-empty"><ImagePlus size={23}/><span>No image selected</span></div>}
+          {previewUrl ? <div className="menu-image-preview"><img src={selectedImage ? previewUrl : resolveImageUrl(previewUrl)} alt="Dish preview"/><button type="button" className="menu-icon-button" onClick={() => { setSelectedImage(null); setItemForm(current => ({ ...current, imageUrl: '' })) }} aria-label="Remove image"><X size={15}/></button></div> : <div className="menu-image-empty"><ImagePlus size={23}/><span>No image selected</span></div>}
           <label className="menu-upload-button"><Upload size={15}/>{selectedImage ? 'Choose a different image' : 'Upload from this device'}<input type="file" accept="image/jpeg,image/png,image/gif" onChange={chooseImage}/></label>
           <small>JPG, PNG or GIF · Maximum 5 MB. Image uploads when you save the dish.</small>
         </div>
