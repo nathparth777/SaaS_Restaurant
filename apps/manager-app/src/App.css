@@ -57,3 +57,11 @@ button { cursor: pointer; }
 .manager-section-tabs { display:flex; gap:8px; padding:14px 0 0; border-bottom:1px solid #e8e6dd; }
 .manager-section-tabs button { display:inline-flex; align-items:center; gap:8px; padding:11px 14px; border:0; border-bottom:2px solid transparent; color:#85857c; background:transparent; font-size:11px; font-weight:750; }
 .manager-section-tabs button.active { border-bottom-color:#315b43; color:#315b43; }
+
+.order-status-tabs { display:flex; gap:8px; margin: 8px 0 20px; padding: 7px; overflow-x:auto; border:1px solid #e9e6dc; border-radius:9px; background:#f1f0e9; scrollbar-width:thin; }
+.order-status-tabs button { display:inline-flex; flex:1 0 auto; align-items:center; justify-content:center; gap:9px; min-height:42px; padding:9px 13px; border:1px solid transparent; border-radius:6px; color:#77796f; background:transparent; font-size:11px; font-weight:750; white-space:nowrap; transition:background .15s ease, color .15s ease, box-shadow .15s ease; }
+.order-status-tabs button.active { border-color:#e7e5db; color:#315b43; background:#fffefa; box-shadow:0 2px 7px #302d1b0b; }
+.order-tab-count { display:inline-grid; min-width:21px; height:21px; padding:0 5px; place-items:center; border-radius:20px; color:#77796f; background:#e9e8df; font-size:10px; font-weight:800; font-variant-numeric:tabular-nums; }
+.order-status-tabs button.active .order-tab-count { color:#fff; background:#315b43; }
+.order-section-empty { margin-top: 4px; }
+@media (max-width:620px) { .order-status-tabs { margin: 4px 0 16px; gap:4px; padding:5px; }.order-status-tabs button { justify-content:flex-start; padding:9px 10px; font-size:10px; } }
