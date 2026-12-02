@@ -9,6 +9,13 @@ type Order = {
   customerPhone: string; status: string; totalAmount: number; createdAt: string; items: OrderItem[]
 }
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+type OrderSection = 'PENDING_ACCEPTANCE' | 'PREPARING' | 'REJECTED' | 'COMPLETED'
+const ORDER_SECTIONS: { id: OrderSection; label: string; statuses: string[] }[] = [
+  { id: 'PENDING_ACCEPTANCE', label: 'Pending acceptance', statuses: ['PENDING_ACCEPTANCE'] },
+  { id: 'PREPARING', label: 'Preparing', statuses: ['ACCEPTED', 'PREPARING', 'READY'] },
+  { id: 'REJECTED', label: 'Rejected', statuses: ['REJECTED'] },
+  { id: 'COMPLETED', label: 'Completed', statuses: ['COMPLETED'] },
+]
 
 function App() {
   const [username, setUsername] = useState('manager')
@@ -19,6 +26,9 @@ function App() {
   const [updatingOrderId, setUpdatingOrderId] = useState('')
   const [error, setError] = useState('')
   const [activeSection, setActiveSection] = useState<'orders' | 'menu'>('orders')
+  const [activeOrderSection, setActiveOrderSection] = useState<OrderSection>('PENDING_ACCEPTANCE')
+  const selectedOrderSection = ORDER_SECTIONS.find(section => section.id === activeOrderSection)!
+  const sectionOrders = orders.filter(order => selectedOrderSection.statuses.includes(order.status))
 
   const loadOrders = async (authorization: string) => {
     setLoading(true); setError('')
@@ -100,8 +110,16 @@ function App() {
         {error && <p className="manager-error" role="alert">{error}</p>}
         {loading && <p className="manager-loading">Loading orders…</p>}
         {!loading && orders.length === 0 && <section className="manager-empty"><ClipboardList size={30}/><h2>No orders yet</h2><p>New customer orders will appear here after checkout.</p></section>}
-        <section className="orders-list">
-          {orders.map(order => (
+        <nav className="order-status-tabs" aria-label="Order status sections">
+          {ORDER_SECTIONS.map(section => {
+            const count = orders.filter(order => section.statuses.includes(order.status)).length
+            return <button key={section.id} className={activeOrderSection === section.id ? 'active' : ''} aria-pressed={activeOrderSection === section.id} onClick={() => setActiveOrderSection(section.id)}>
+              <span>{section.label}</span><span className="order-tab-count">{count}</span>
+            </button>
+          })}
+        </nav>
+        {sectionOrders.length === 0 ? <section className="manager-empty order-section-empty"><ClipboardList size={30}/><h2>No {selectedOrderSection.label.toLowerCase()} orders</h2><p>Orders in this section will appear here.</p></section> : <section className="orders-list">
+          {sectionOrders.map(order => (
             <article className="order-card" key={order.id}>
               <div className="order-card-head">
                 <div><span className="order-number">{order.orderNumber}</span><span className="order-time">{new Date(order.createdAt).toLocaleString()}</span></div>
@@ -123,8 +141,8 @@ function App() {
               {order.status === 'READY' && <div className="order-actions"><button className="order-action order-action-primary" onClick={() => updateOrderStatus(order, 'COMPLETED')} disabled={!!updatingOrderId}>{updatingOrderId === order.id ? 'Updating…' : 'Complete order'}</button></div>}
             </article>
           ))}
-        </section>
-        <p className="manager-footnote">Rejected and completed orders are retained in the order history. Status changes are validated by the backend.</p>
+        </section>}
+        <p className="manager-footnote">Rejected and completed orders are retained in their respective sections. Status changes are validated by the backend.</p>
       </>}
     </main>
   )
