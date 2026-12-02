@@ -65,3 +65,9 @@ button { cursor: pointer; }
 .order-status-tabs button.active .order-tab-count { color:#fff; background:#315b43; }
 .order-section-empty { margin-top: 4px; }
 @media (max-width:620px) { .order-status-tabs { margin: 4px 0 16px; gap:4px; padding:5px; }.order-status-tabs button { justify-content:flex-start; padding:9px 10px; font-size:10px; } }
+
+
+.manager-live-status { display:flex; align-items:center; gap:8px; margin: -10px 0 14px; color:#647064; font-size:10px; }
+.manager-live-dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#398454; box-shadow:0 0 0 3px #39845418; }
+.manager-live-status.reconnecting { color:#9a6a28; }
+.manager-live-status.reconnecting .manager-live-dot { background:#c18a32; box-shadow:0 0 0 3px #c18a3218; }
