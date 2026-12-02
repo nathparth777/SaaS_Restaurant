@@ -109,7 +109,6 @@ function App() {
         </section>
         {error && <p className="manager-error" role="alert">{error}</p>}
         {loading && <p className="manager-loading">Loading orders…</p>}
-        {!loading && orders.length === 0 && <section className="manager-empty"><ClipboardList size={30}/><h2>No orders yet</h2><p>New customer orders will appear here after checkout.</p></section>}
         <nav className="order-status-tabs" aria-label="Order status sections">
           {ORDER_SECTIONS.map(section => {
             const count = orders.filter(order => section.statuses.includes(order.status)).length
