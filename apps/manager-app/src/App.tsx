@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { RefreshCw, UtensilsCrossed, LogOut, ClipboardList, Utensils } from 'lucide-react'
 import { MenuManagement } from './MenuManagement'
 import './App.css'
@@ -25,12 +25,48 @@ function App() {
   const [authHeader, setAuthHeader] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(false)
+  const [liveConnected, setLiveConnected] = useState(true)
   const [updatingOrderId, setUpdatingOrderId] = useState('')
   const [error, setError] = useState('')
   const [activeSection, setActiveSection] = useState<'orders' | 'menu'>('orders')
   const [activeOrderSection, setActiveOrderSection] = useState<OrderSection>('PENDING_ACCEPTANCE')
   const selectedOrderSection = ORDER_SECTIONS.find(section => section.id === activeOrderSection)!
   const sectionOrders = orders.filter(order => selectedOrderSection.statuses.includes(order.status))
+
+  // Keep the Orders view in sync with newly placed orders and status changes.
+  // Poll only while signed in and viewing Orders; prevent overlapping requests.
+  useEffect(() => {
+    if (!authHeader || activeSection !== 'orders') return
+
+    let inFlight = false
+    const refreshOrders = async () => {
+      if (inFlight) return
+      inFlight = true
+      try {
+        const response = await fetch(`${API_BASE}/api/manager/orders`, {
+          headers: { Authorization: authHeader },
+        })
+        if (response.status === 401 || response.status === 403) {
+          setAuthHeader('')
+          setPassword('')
+          setOrders([])
+          setError('Your manager session is no longer valid. Please sign in again.')
+          return
+        }
+        if (!response.ok) throw new Error('Could not refresh orders.')
+        const latestOrders = await response.json() as Order[]
+        setOrders(latestOrders)
+        setLiveConnected(true)
+      } catch {
+        setLiveConnected(false)
+      } finally {
+        inFlight = false
+      }
+    }
+
+    const intervalId = window.setInterval(refreshOrders, 5000)
+    return () => window.clearInterval(intervalId)
+  }, [authHeader, activeSection])
 
   const loadOrders = async (authorization: string) => {
     setLoading(true); setError('')
@@ -84,6 +120,9 @@ function App() {
           <label>Username<input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} required /></label>
           <label>Password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required /></label>
           {error && <p className="manager-error" role="alert">{error}</p>}
+        <p className={`manager-live-status ${liveConnected ? 'connected' : 'reconnecting'}`} role="status">
+          <span className="manager-live-dot" /> {liveConnected ? 'Live updates on · checking every 5 seconds' : 'Reconnecting to live order updates…'}
+        </p>
           <button className="manager-primary" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
           <p className="login-hint">Local development default: manager / change-me-now. Set MANAGER_USERNAME and MANAGER_PASSWORD before deployment.</p>
         </form>
