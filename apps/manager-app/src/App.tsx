@@ -9,10 +9,12 @@ type Order = {
   customerPhone: string; status: string; totalAmount: number; createdAt: string; items: OrderItem[]
 }
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
-type OrderSection = 'PENDING_ACCEPTANCE' | 'PREPARING' | 'REJECTED' | 'COMPLETED'
+type OrderSection = 'PENDING_ACCEPTANCE' | 'ACCEPTED' | 'PREPARING' | 'READY' | 'REJECTED' | 'COMPLETED'
 const ORDER_SECTIONS: { id: OrderSection; label: string; statuses: string[] }[] = [
   { id: 'PENDING_ACCEPTANCE', label: 'Pending acceptance', statuses: ['PENDING_ACCEPTANCE'] },
-  { id: 'PREPARING', label: 'Preparing', statuses: ['ACCEPTED', 'PREPARING', 'READY'] },
+  { id: 'ACCEPTED', label: 'Accepted', statuses: ['ACCEPTED'] },
+  { id: 'PREPARING', label: 'Preparing', statuses: ['PREPARING'] },
+  { id: 'READY', label: 'Ready', statuses: ['READY'] },
   { id: 'REJECTED', label: 'Rejected', statuses: ['REJECTED'] },
   { id: 'COMPLETED', label: 'Completed', statuses: ['COMPLETED'] },
 ]
