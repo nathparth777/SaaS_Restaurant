@@ -61,7 +61,8 @@ public class AdminDashboardController {
                 SELECT order_status, COUNT(*) AS order_count
                 FROM customer_orders
                 GROUP BY order_status
-                """, rs -> statusCounts.put(rs.getString("order_status"), rs.getLong("order_count")));
+                """, (org.springframework.jdbc.core.RowCallbackHandler) rs ->
+                statusCounts.put(rs.getString("order_status"), rs.getLong("order_count")));
 
         BigDecimal revenue = jdbcTemplate.queryForObject("""
                 SELECT COALESCE(SUM(total_amount), 0)
