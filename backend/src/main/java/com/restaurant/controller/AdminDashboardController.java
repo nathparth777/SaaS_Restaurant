@@ -9,11 +9,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.DayOfWeek;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 
 @RestController
 @RequestMapping("/api/admin/dashboard")
@@ -25,22 +30,30 @@ public class AdminDashboardController {
             "REJECTED", "COMPLETED", "CANCELLED");
 
     private final JdbcTemplate jdbcTemplate;
+    private final ZoneId reportingZone;
 
-    public AdminDashboardController(JdbcTemplate jdbcTemplate) {
+    public AdminDashboardController(
+            JdbcTemplate jdbcTemplate,
+            @Value("${app.reporting-zone:Asia/Kolkata}") String reportingZone) {
         this.jdbcTemplate = jdbcTemplate;
+        this.reportingZone = ZoneId.of(reportingZone);
     }
 
     @GetMapping
     public DashboardResponse dashboard(@RequestParam(defaultValue = "DAY") String period) {
-        String dateTruncUnit = switch (period.trim().toUpperCase()) {
-            case "DAY" -> "day";
-            case "WEEK" -> "week";
-            case "MONTH" -> "month";
+        String normalizedPeriod = period.trim().toUpperCase();
+        ZonedDateTime now = ZonedDateTime.now(reportingZone);
+        OffsetDateTime periodStart = switch (normalizedPeriod) {
+            case "DAY" -> now.toLocalDate().atStartOfDay(reportingZone).toOffsetDateTime();
+            case "WEEK" -> now.toLocalDate()
+                    .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                    .atStartOfDay(reportingZone).toOffsetDateTime();
+            case "MONTH" -> now.toLocalDate().withDayOfMonth(1)
+                    .atStartOfDay(reportingZone).toOffsetDateTime();
             default -> throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_REQUEST,
                     "Period must be DAY, WEEK or MONTH.");
         };
-        String normalizedPeriod = dateTruncUnit.toUpperCase();
 
         Map<String, Long> statusCounts = new LinkedHashMap<>();
         STATUSES.forEach(status -> statusCounts.put(status, 0L));
@@ -54,15 +67,15 @@ public class AdminDashboardController {
                 SELECT COALESCE(SUM(total_amount), 0)
                 FROM customer_orders
                 WHERE order_status = 'COMPLETED'
-                  AND updated_at >= date_trunc(?, CURRENT_TIMESTAMP)
-                """, BigDecimal.class, dateTruncUnit);
+                  AND updated_at >= ?
+                """, BigDecimal.class, periodStart);
 
         Long completedCount = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM customer_orders
                 WHERE order_status = 'COMPLETED'
-                  AND updated_at >= date_trunc(?, CURRENT_TIMESTAMP)
-                """, Long.class, dateTruncUnit);
+                  AND updated_at >= ?
+                """, Long.class, periodStart);
 
         List<AdminOrderSummary> activeOrders = queryOrders("""
                 WHERE order_status IN ('PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY')
@@ -71,9 +84,9 @@ public class AdminDashboardController {
 
         List<AdminOrderSummary> completedOrders = queryOrders("""
                 WHERE order_status = 'COMPLETED'
-                  AND updated_at >= date_trunc(?, CURRENT_TIMESTAMP)
+                  AND updated_at >= ?
                 ORDER BY updated_at DESC
-                """, dateTruncUnit);
+                """, periodStart);
 
         return new DashboardResponse(normalizedPeriod, revenue, completedCount,
                 statusCounts, activeOrders, completedOrders);
