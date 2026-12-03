@@ -18,7 +18,7 @@ public class SecurityConfig {
             @Value("${MANAGER_USERNAME:manager}") String managerUsername,
             @Value("${MANAGER_PASSWORD:change-me-now}") String managerPassword,
             @Value("${ADMIN_USERNAME:admin}") String adminUsername,
-            @Value("${ADMIN_PASSWORD:change-me-now}") String adminPassword) {
+            @Value("${ADMIN_PASSWORD:admin-change-me-now}") String adminPassword) {
         return new InMemoryUserDetailsManager(
                 User.withUsername(managerUsername)
                         .password("{noop}" + managerPassword)
