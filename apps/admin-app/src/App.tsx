@@ -183,14 +183,21 @@ function App() {
           </div>)}
         </div>
         <div className="admin-panel-heading active-orders-heading"><div><h2>Live order details</h2><p className="admin-muted">Orders not yet completed, rejected or cancelled.</p></div></div>
-        {activeCount === 0 ? <div className="admin-empty">There are no active orders right now.</div> : <div className="admin-live-orders">
-          {data?.activeOrders.map(order => <article className="admin-order-card" key={order.id}>
-            <div className="admin-order-top"><div><strong>{order.orderNumber}</strong><small>{dateTime(order.createdAt)}</small></div><span className={`admin-status ${order.status.toLowerCase().replaceAll('_', '-')}`}>{order.status.replaceAll('_', ' ')}</span></div>
-            <div className="admin-order-meta"><span><b>Table</b>{order.tableNumber || '—'}</span><span><b>Customer</b>{order.customerName || '—'}</span><span><b>Phone</b>{order.customerPhone || '—'}</span></div>
-            <div className="admin-order-items">{order.items.map((item, index) => <div key={`${order.id}-${index}`}><span>{item.quantity} × {item.itemName}</span><strong>{money(item.lineTotal)}</strong></div>)}</div>
-            <div className="admin-order-total"><span>Order total</span><strong>{money(order.totalAmount)}</strong></div>
-          </article>)}
-        </div>}
+        {(['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY'] as const).map(statusId => {
+          const group = STATUS_GROUPS.find(status => status.id === statusId)!
+          const groupOrders = data?.activeOrders.filter(order => order.status === statusId) ?? []
+          return <section className="admin-live-group" key={statusId}>
+            <div className="admin-live-group-title"><h3>{group.label}</h3><span>{groupOrders.length}</span></div>
+            {groupOrders.length === 0 ? <p className="admin-live-group-empty">No {group.label.toLowerCase()} orders.</p> : <div className="admin-live-orders">
+              {groupOrders.map(order => <article className="admin-order-card" key={order.id}>
+                <div className="admin-order-top"><div><strong>{order.orderNumber}</strong><small>{dateTime(order.createdAt)}</small></div><span className={`admin-status ${order.status.toLowerCase().replaceAll('_', '-')}`}>{order.status.replaceAll('_', ' ')}</span></div>
+                <div className="admin-order-meta"><span><b>Table</b>{order.tableNumber || '—'}</span><span><b>Customer</b>{order.customerName || '—'}</span><span><b>Phone</b>{order.customerPhone || '—'}</span></div>
+                <div className="admin-order-items">{order.items.map((item, index) => <div key={`${order.id}-${index}`}><span>{item.quantity} × {item.itemName}</span><strong>{money(item.lineTotal)}</strong></div>)}</div>
+                <div className="admin-order-total"><span>Order total</span><strong>{money(order.totalAmount)}</strong></div>
+              </article>)}
+            </div>}
+          </section>
+        })}
       </section>
 
       <section className="admin-panel completed-panel">
