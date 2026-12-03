@@ -41,7 +41,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5175`. Configure the backend environment variables `ADMIN_USERNAME` and `ADMIN_PASSWORD` for admin access. The local defaults are `admin` and `change-me-now`; replace them before deployment. Manager credentials do not grant access to admin APIs, and admin credentials do not grant access to manager APIs.
+Open `http://localhost:5175`. Configure the backend environment variables `ADMIN_USERNAME` and `ADMIN_PASSWORD` for admin access. The local defaults are `admin` and `admin-change-me-now`; replace them before deployment. Manager credentials do not grant access to admin APIs, and admin credentials do not grant access to manager APIs.
 
 The dashboard refreshes every five seconds and shows counts for each order status, details for active orders, and completed-order history filtered by day, week or month. Revenue is calculated from completed orders only. Reporting periods use `Asia/Kolkata` by default; override with `APP_REPORTING_ZONE` only if the reporting timezone differs.
 
