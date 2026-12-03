@@ -22,6 +22,7 @@ type Order = {
 type DashboardData = {
   period: Period
   revenue: number
+  allTimeRevenue: number
   completedOrderCount: number
   statusCounts: Record<string, number>
   activeOrders: Order[]
@@ -170,6 +171,7 @@ function App() {
 
       <section className="admin-kpi-grid">
         <article className="admin-kpi revenue-kpi"><div className="kpi-icon"><IndianRupee size={18} /></div><span>Completed revenue · {period.toLowerCase()}</span><strong>{money(data?.revenue ?? 0)}</strong><small>Completed orders only</small></article>
+        <article className="admin-kpi"><div className="kpi-icon"><TrendingUp size={18} /></div><span>Lifetime revenue</span><strong>{money(data?.allTimeRevenue ?? 0)}</strong><small>All completed orders</small></article>
         <article className="admin-kpi"><div className="kpi-icon"><CheckCircle2 size={18} /></div><span>Completed orders · {period.toLowerCase()}</span><strong>{data?.completedOrderCount ?? 0}</strong><small>For selected period</small></article>
         <article className="admin-kpi"><div className="kpi-icon"><Activity size={18} /></div><span>Active orders right now</span><strong>{activeCount}</strong><small>Pending through ready</small></article>
         <article className="admin-kpi"><div className="kpi-icon"><Users size={18} /></div><span>All orders recorded</span><strong>{Object.values(data?.statusCounts ?? {}).reduce((sum, count) => sum + count, 0)}</strong><small>Across every status</small></article>
