@@ -78,6 +78,12 @@ public class AdminDashboardController {
                   AND updated_at >= ?
                 """, Long.class, periodStart);
 
+        BigDecimal allTimeRevenue = jdbcTemplate.queryForObject("""
+                SELECT COALESCE(SUM(total_amount), 0)
+                FROM customer_orders
+                WHERE order_status = 'COMPLETED'
+                """, BigDecimal.class);
+
         List<AdminOrderSummary> activeOrders = queryOrders("""
                 WHERE order_status IN ('PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY')
                 ORDER BY created_at DESC
@@ -89,7 +95,7 @@ public class AdminDashboardController {
                 ORDER BY updated_at DESC
                 """, periodStart);
 
-        return new DashboardResponse(normalizedPeriod, revenue, completedCount,
+        return new DashboardResponse(normalizedPeriod, revenue, allTimeRevenue, completedCount,
                 statusCounts, activeOrders, completedOrders);
     }
 
@@ -134,6 +140,7 @@ public class AdminDashboardController {
     public record DashboardResponse(
             String period,
             BigDecimal revenue,
+            BigDecimal allTimeRevenue,
             Long completedOrderCount,
             Map<String, Long> statusCounts,
             List<AdminOrderSummary> activeOrders,
