@@ -14,13 +14,19 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    UserDetailsService managerUser(
-            @Value("${MANAGER_USERNAME:manager}") String username,
-            @Value("${MANAGER_PASSWORD:change-me-now}") String password) {
+    UserDetailsService applicationUsers(
+            @Value("${MANAGER_USERNAME:manager}") String managerUsername,
+            @Value("${MANAGER_PASSWORD:change-me-now}") String managerPassword,
+            @Value("${ADMIN_USERNAME:admin}") String adminUsername,
+            @Value("${ADMIN_PASSWORD:change-me-now}") String adminPassword) {
         return new InMemoryUserDetailsManager(
-                User.withUsername(username)
-                        .password("{noop}" + password)
+                User.withUsername(managerUsername)
+                        .password("{noop}" + managerPassword)
                         .roles("MANAGER")
+                        .build(),
+                User.withUsername(adminUsername)
+                        .password("{noop}" + adminPassword)
+                        .roles("ADMIN")
                         .build());
     }
 
@@ -31,7 +37,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/public/**", "/actuator/health", "/uploads/**").permitAll()
-                        .anyRequest().hasRole("MANAGER"))
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/manager/**").hasRole("MANAGER")
+                        .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())
                 .build();
     }
