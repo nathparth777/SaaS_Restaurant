@@ -1,6 +1,6 @@
 # Restaurant QR Ordering
 
-A single-restaurant QR-based ordering application with two React frontends and one Spring Boot API.
+A single-restaurant QR-based ordering application with three React frontends and one Spring Boot API.
 
 ## Project structure
 
@@ -55,6 +55,15 @@ Requirements: Java 21 and PostgreSQL. Configure `DB_URL` (default `jdbc:postgres
 cd backend
 ./gradlew bootRun
 ```
+
+
+## Admin reporting API
+
+- `GET /api/admin/dashboard?period=DAY`
+- `GET /api/admin/dashboard?period=WEEK`
+- `GET /api/admin/dashboard?period=MONTH`
+
+These endpoints require the Admin role. The response includes all-time order counts by status, current active order details, completed-order details for the selected period, period revenue and lifetime completed revenue. A completed order's `updated_at` timestamp is treated as its completion time because the MVP does not yet store a separate `completed_at` column. Reporting period boundaries use the configured restaurant timezone.
 
 ## Manager menu API
 
