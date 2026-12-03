@@ -26,6 +26,54 @@ public class ManagerMenuController {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @PostMapping("/replace")
+    @Transactional
+    public MenuReplacementResponse replaceMenu(@Valid @RequestBody MenuReplacementRequest request) {
+        if (request.categories() == null || request.categories().isEmpty()
+                || request.items() == null || request.items().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The replacement menu must contain categories and menu items.");
+        }
+
+        List<String> categoryNames = request.categories().stream()
+                .map(CategoryImport::name)
+                .toList();
+        if (categoryNames.stream().anyMatch(name -> name == null || name.isBlank())
+                || categoryNames.stream().distinct().count() != categoryNames.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Category names must be non-empty and unique.");
+        }
+        if (request.items().stream().anyMatch(item -> item.name() == null || item.name().isBlank()
+                || item.price() == null || item.price().compareTo(BigDecimal.ZERO) < 0
+                || !categoryNames.contains(item.category()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Every menu item must have a name, non-negative price and valid category.");
+        }
+
+        jdbcTemplate.update("DELETE FROM menu_items");
+        jdbcTemplate.update("DELETE FROM menu_categories");
+
+        java.util.Map<String, UUID> categoryIds = new java.util.LinkedHashMap<>();
+        for (int index = 0; index < request.categories().size(); index++) {
+            CategoryImport category = request.categories().get(index);
+            UUID id = UUID.randomUUID();
+            jdbcTemplate.update("""
+                    INSERT INTO menu_categories (id, name, description, display_order, is_active)
+                    VALUES (?, ?, NULL, ?, TRUE)
+                    """, id, category.name().trim(), index + 1);
+            categoryIds.put(category.name(), id);
+        }
+
+        for (MenuItemImport item : request.items()) {
+            jdbcTemplate.update("""
+                    INSERT INTO menu_items (id, category_id, name, description, price, is_available)
+                    VALUES (?, ?, ?, NULL, ?, TRUE)
+                    """, UUID.randomUUID(), categoryIds.get(item.category()),
+                    item.name().trim(), item.price());
+        }
+        return new MenuReplacementResponse(categoryIds.size(), request.items().size());
+    }
+
     @GetMapping("/categories")
     public List<CategoryResponse> categories() {
         return jdbcTemplate.query("""
@@ -192,6 +240,14 @@ public class ManagerMenuController {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
     }
 
+    public record MenuReplacementRequest(@NotNull List<@Valid CategoryImport> categories,
+                                          @NotNull List<@Valid MenuItemImport> items) {}
+    public record CategoryImport(@NotBlank @Size(max = 100) String name) {}
+    public record MenuItemImport(@NotBlank @Size(max = 150) String name,
+                                 @NotBlank @Size(max = 100) String category,
+                                 @NotNull @DecimalMin("0.00") @Digits(integer = 8, fraction = 2)
+                                 BigDecimal price) {}
+    public record MenuReplacementResponse(int categoriesCreated, int itemsCreated) {}
     public record CategoryRequest(@NotBlank @Size(max = 100) String name,
                                   @Size(max = 2000) String description, int displayOrder) {}
     public record MenuItemRequest(@NotBlank @Size(max = 150) String name,
