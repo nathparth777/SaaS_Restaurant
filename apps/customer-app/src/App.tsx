@@ -5,21 +5,9 @@ import './App.css'
 type TrackingCredentials = { orderNumber: string; accessToken: string }
 type TrackedOrder = { orderNumber: string; status: string; tableNumber: string; totalAmount: number; createdAt: string; updatedAt: string; items: { itemName: string; quantity: number }[] }
 type MenuItem = { id: number; backendId: string; name: string; description: string; price: number; category: string; tag?: string; vegetarian: boolean; emoji: string; imageUrl?: string | null }
-const categories = ['All', 'Starters', 'Mains', 'Pizza', 'Drinks', 'Desserts']
-const menu: MenuItem[] = [
-  { id: 1, backendId: '20000000-0000-4000-8000-000000000001', name: 'Truffle Parmesan Fries', description: 'Crispy golden fries, parmesan, herbs and truffle aioli.', price: 189, category: 'Starters', tag: 'Bestseller', vegetarian: true, emoji: '🍟' },
-  { id: 2, backendId: '20000000-0000-4000-8000-000000000002', name: 'Crispy Lotus Stem', description: 'Sweet chilli glaze, toasted sesame and spring onion.', price: 219, category: 'Starters', vegetarian: true, emoji: '🥢' },
-  { id: 3, backendId: '20000000-0000-4000-8000-000000000003', name: 'Garden Pesto Bowl', description: 'Basil pesto, roasted vegetables, cherry tomatoes and feta.', price: 329, category: 'Mains', tag: 'Fresh pick', vegetarian: true, emoji: '🥗' },
-  { id: 4, backendId: '20000000-0000-4000-8000-000000000004', name: 'Smoky Paneer Tikka', description: 'Chargrilled paneer, peppers, mint yoghurt and pickled onion.', price: 349, category: 'Mains', vegetarian: true, emoji: '🍢' },
-  { id: 5, backendId: '20000000-0000-4000-8000-000000000005', name: 'Classic Margherita', description: 'San Marzano tomato, fresh mozzarella and basil.', price: 399, category: 'Pizza', tag: 'Bestseller', vegetarian: true, emoji: '🍕' },
-  { id: 6, backendId: '20000000-0000-4000-8000-000000000006', name: 'Wild Mushroom Pizza', description: 'Roasted mushrooms, mozzarella, thyme and garlic cream.', price: 469, category: 'Pizza', vegetarian: true, emoji: '🍄' },
-  { id: 7, backendId: '20000000-0000-4000-8000-000000000007', name: 'Peach Iced Tea', description: 'Freshly brewed tea, peach and a hint of lemon.', price: 129, category: 'Drinks', vegetarian: true, emoji: '🍹' },
-  { id: 8, backendId: '20000000-0000-4000-8000-000000000008', name: 'Cold Coffee', description: 'Slow-brewed coffee, chilled milk and vanilla.', price: 149, category: 'Drinks', vegetarian: true, emoji: '🧋' },
-  { id: 9, backendId: '20000000-0000-4000-8000-000000000009', name: 'Lotus Biscoff Cheesecake', description: 'Creamy baked cheesecake with a caramel biscuit crumb.', price: 229, category: 'Desserts', tag: 'Must try', vegetarian: true, emoji: '🍰' },
-]
 function App() {
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(menu)
-  const [menuCategories, setMenuCategories] = useState(categories)
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([])
+  const [menuCategories, setMenuCategories] = useState<string[]>(['All'])
   const [activeCategory, setActiveCategory] = useState('All')
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState<Record<number, number>>({})
@@ -48,12 +36,11 @@ function App() {
         const apiCategories = await categoryResponse.json() as { id: string; name: string }[]
         const apiItems = await itemResponse.json() as { id: string; categoryId: string; name: string; description: string | null; price: number; imageUrl: string | null }[]
         const categoryNames = new Map(apiCategories.map(category => [category.id, category.name]))
-        const mappedItems = apiItems.map((item, index) => {
-          const display = menu.find(sample => sample.backendId === item.id)
-          return { id: index + 1, backendId: item.id, name: item.name, description: item.description || '',
-            price: Number(item.price), category: categoryNames.get(item.categoryId) || 'Other',
-            tag: display?.tag, vegetarian: display?.vegetarian ?? false, emoji: display?.emoji || '🍽️', imageUrl: item.imageUrl }
-        })
+        const mappedItems = apiItems.map((item, index) => ({
+          id: index + 1, backendId: item.id, name: item.name, description: item.description || '',
+          price: Number(item.price), category: categoryNames.get(item.categoryId) || 'Other',
+          vegetarian: false, emoji: '🍽️', imageUrl: item.imageUrl,
+        }))
         setMenuItems(mappedItems)
         setMenuCategories(['All', ...apiCategories.map(category => category.name)])
         setCart({})
