@@ -78,6 +78,21 @@ All endpoints below require manager authentication:
 
 Menu categories and items use the existing schema; no database migration is required for this phase.
 
+## Replace the menu from an Excel workbook
+
+The menu importer reads the `Full Menu` worksheet with the columns `Category`, `Menu Item` and `Price (INR)`. It replaces the current menu catalogue in one backend transaction. Existing order history is preserved: order item names and prices are stored as snapshots, and deleted menu-item links are set to null by the database foreign key.
+
+Start the backend, then run this once from the repository root in PowerShell:
+
+```powershell
+py -m pip install openpyxl
+$env:MANAGER_USERNAME = "manager"
+$env:MANAGER_PASSWORD = "change-me-now"
+py .\scripts\import_menu_from_excel.py "C:\path\to\Cafe_Durga_Hinjawadi_Menu.xlsx"
+```
+
+The importer uses the last price when a cell contains slash-separated prices; for this workbook, Jeera Rice is imported at ₹80 only. The script prints the category and item counts after a successful replacement. The operation requires manager authentication and the backend running at `http://localhost:8080` (override with `API_BASE_URL` if needed).
+
 ## Product direction
 
 The MVP starts with one restaurant, a shared backend and one PostgreSQL database. Customers scan one common restaurant QR code (the same QR for every table), browse the menu, enter their table number and contact details at checkout, and submit an order. The manager app authenticates separately and displays incoming orders. Online payment integration is out of scope for the current MVP and is not on the project roadmap. Orders are submitted directly and wait for manager acceptance. The next development step is operational testing and hardening.
